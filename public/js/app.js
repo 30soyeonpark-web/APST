@@ -1,0 +1,326 @@
+import { SUBJECTS, QUIZ, FRQ } from './content.js';
+import { mascot, icon, flame, logo, etc } from './mascots.js';
+import { ask } from './ai.js';
+import { S, save, wipe, uid, studied, streak, week, dayKey, daysTo, setSubject, addCards, gaps, rate, record, last } from './store.js';
+
+const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)];
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const arr = (v) => (Array.isArray(v) ? v : []);
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const sub = () => SUBJECTS[S.subject];
+const NAV = [['home', 'Home', 'home'], ['tutor', 'Tutor', 'chat'], ['cards', 'Cards', 'cards'], ['quiz', 'Quizzes', 'quiz'], ['frq', 'FRQs', 'frq'], ['guides', 'Guides', 'book']];
+
+// What is on screen right now. Nothing here needs to outlive the visit.
+const ui = { view: '', chat: null, review: null, quiz: null, frq: null, guide: null, busy: null, error: null, drafts: {}, search: '', pending: null };
+let selection = '';
+const top0 = () => scrollTo({ top: 0, behavior: 'instant' });
+
+/* ---------- Asking the tutor ---------- */
+async function run(place, task, data, done) {
+  if (ui.busy) return toast('One moment. The tutor is still working.');
+  const ctrl = new AbortController();
+  ui.busy = { place, ctrl }; ui.error = null; draw();
+  try {
+    const result = await ask(task, { subject: S.subject, ...data }, ctrl.signal);
+    if (ctrl.signal.aborted) return; // stopped, or the student moved to another subject
+    ui.busy = null; done(result);
+  } catch (e) {
+    if (ctrl.signal.aborted) return;
+    ui.busy = null;
+    if (!e.code) console.error(e);
+    ui.error = { place, message: e.code ? e.message : 'The tutor’s answer didn’t come through properly. Try again.', retry: () => run(place, task, data, done) };
+  }
+  if (!save()) toast('This browser’s storage is full or blocked, so new work won’t be saved.');
+  draw();
+}
+const stop = () => { ui.busy?.ctrl.abort(); ui.busy = null; };
+const waiting = (place, text) => ui.busy?.place === place ? `<div class="wait" role="status">${mascot(S.subject, 72, 'open')}<div>${text}<br><button class="link" data-a="stop">Stop</button></div></div>` : '';
+const problem = (place) => ui.error?.place === place ? `<div class="err" role="alert"><span>${esc(ui.error.message)}</span><button class="btn" data-a="retry">Try again</button></div>` : '';
+const off = () => (ui.busy ? 'disabled' : '');
+
+/* ---------- Shared pieces ---------- */
+const unitSelect = (id, value = 0) => `<label for="${id}">Topic<select id="${id}"><option value="0">All units</option>${sub().units.map((u, i) => `<option value="${i + 1}" ${value == i + 1 ? 'selected' : ''}>${i + 1}. ${esc(u[0])}</option>`).join('')}</select></label>`;
+const bar = (pct) => `<i class="bar"><i style="width:${pct}%"></i></i>`;
+const dueCards = () => S.cards.filter((c) => c.subject === S.subject && c.due <= Date.now());
+const myMisses = () => S.misses.filter((m) => m.subject === S.subject);
+const unitName = (n) => sub().units[n - 1]?.[0];
+
+function diagram(d) {
+  if (!d || d.type === 'none') return '';
+  let body = '';
+  if (d.type === 'flow' || d.type === 'cycle') {
+    const n = arr(d.nodes).slice(0, 8); if (n.length < 2) return '';
+    body = `<ul class="flow">${n.map((x) => `<li><b>${esc(x.label)}</b>${esc(x.detail)}</li>`).join('')}</ul>${d.type === 'cycle' ? `<p class="loop">↺ Then back to “${esc(n[0].label)}”</p>` : ''}`;
+  } else if (d.type === 'compare') {
+    const c = arr(d.columns).slice(0, 3); if (c.length < 2) return '';
+    body = `<div class="cmp">${c.map((x) => `<div><b>${esc(x.heading)}</b><ul>${arr(x.items).map((i) => `<li>${esc(i)}</li>`).join('')}</ul></div>`).join('')}</div>`;
+  } else if (d.type === 'graph') {
+    const lines = arr(d.series).slice(0, 3).map((s) => ({ name: s.name, pts: arr(s.points).map((p) => [Number(p.x), Number(p.y)]).filter((p) => p.every(Number.isFinite)) })).filter((s) => s.pts.length > 1);
+    const all = lines.flatMap((s) => s.pts); if (!all.length) return '';
+    const xs = all.map((p) => p[0]), ys = all.map((p) => p[1]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(0, ...ys), y1 = Math.max(...ys, y0 + 1e-9);
+    const X = (v) => 44 + ((v - x0) / (x1 - x0 || 1)) * 292, Y = (v) => 186 - ((v - y0) / (y1 - y0 || 1)) * 164;
+    const tick = (v) => esc(Number(v.toPrecision(3)));
+    const ink = ['#5437cf', '#c2410c', '#157a47'];
+    const curves = lines.map((s, i) => `<polyline fill="none" stroke="${ink[i]}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" points="${s.pts.map((p) => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' ')}"/>${lines.length > 1 ? `<rect x="44" y="${238 + i * 22}" width="13" height="13" rx="4" fill="${ink[i]}"/><text x="64" y="${249 + i * 22}">${esc(String(s.name).slice(0, 38))}</text>` : ''}`).join('');
+    body = `<svg viewBox="0 0 350 ${232 + (lines.length > 1 ? lines.length * 22 + 4 : 0)}" role="img" aria-label="${esc(`Graph of ${d.yLabel} against ${d.xLabel}`)}" font-size="14" font-weight="600" fill="#1d1a3a"><rect x="44" y="12" width="302" height="174" rx="6" fill="#fff"/><path d="M44 12V186H346" fill="none" stroke="#1d1a3a" stroke-width="2"/>${curves}<text x="39" y="188" text-anchor="end">${tick(y0)}</text><text x="39" y="26" text-anchor="end">${tick(y1)}</text><text x="44" y="203">${tick(x0)}</text><text x="336" y="203" text-anchor="middle">${tick(x1)}</text><text x="195" y="222" text-anchor="middle">${esc(d.xLabel)}</text><text transform="translate(13 99) rotate(-90)" text-anchor="middle">${esc(d.yLabel)}</text></svg>`;
+  }
+  return body && `<div class="dia">${d.title ? `<h4>${esc(d.title)}</h4>` : ''}${body}</div>`;
+}
+const answer = (a) => `<div class="ans"><p class="lead">${esc(a.lead)}</p>${arr(a.points).length ? `<ul>${a.points.map((p) => `<li><b>${esc(p.key)}</b> ${esc(p.text)}</li>`).join('')}</ul>` : ''}${arr(a.steps).length ? `<ol>${a.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}${diagram(a.diagram)}${a.tip ? `<div class="tip"><b>AP Tip</b><span>${esc(a.tip)}</span></div>` : ''}</div>`;
+const plain = (a) => [a.lead, ...arr(a.points).map((p) => `${p.key} ${p.text}`), ...arr(a.steps), a.tip].filter(Boolean).join('\n');
+
+/* ---------- Home ---------- */
+function home() {
+  const due = dueCards().length, k = S.subject, left = daysTo(sub().exam), n = streak();
+  const tried = sub().units.map((u, i) => ({ u: i + 1, l: last(k, i + 1) })).filter((x) => x.l.length);
+  const weak = tried.map((x) => ({ ...x, r: x.l.filter(Boolean).length })).filter((x) => x.r < x.l.length).sort((a, b) => a.r / a.l.length - b.r / b.l.length)[0];
+  const head = due ? `${plural(due, 'card')} ready to review` : tried.length ? 'You’re caught up. Ask something new' : 'Start with a quick quiz';
+  const exam = left > 1 ? `The ${sub().name} exam is in ${left} days.` : left === 1 ? `The ${sub().name} exam is tomorrow.` : left === 0 ? `The ${sub().name} exam is today. Good luck!` : `Studying ${sub().name}.`;
+  return `<section class="today"><div><h1 tabindex="-1">${head}</h1><p>${exam}</p><div class="acts">${due ? '<button class="btn" data-a="review">Review cards</button>' : '<a class="btn" href="#quiz">Take a quiz</a>'}<a class="btn white" href="#tutor">Ask the tutor</a></div></div>${mascot(k, 220, 'open')}</section>
+  <div class="cols"><section><h2>Units</h2><p class="sub">Bars show how many of your last 10 answers in the unit were right.</p>${sub().units.map((u, i) => { const l = last(k, i + 1), r = l.filter(Boolean).length; return `<button class="unit" data-a="open-guide" data-u="${i + 1}"><strong>${i + 1}</strong><div><b>${esc(u[0])}</b>${bar(r * 10)}</div><span>${l.length ? `${r} of ${l.length} right` : 'Not started'}</span><em>${u[1]} of exam</em></button>`; }).join('')}<p class="fine" style="margin-top:12px">Exam weights are for the multiple-choice section, from the College Board.</p></section>
+  <aside class="rc"><div class="box dark"><h2>Your streak</h2><p>${n ? (S.days.includes(dayKey()) ? 'Any card, quiz or question counts.' : 'Study today to keep it going.') : 'Answer one question to light it.'}</p><div class="huge">${flame(56)}<strong>${n}</strong><span>${n === 1 ? 'day' : 'days'}</span></div><div class="days">${week().map((d) => `<div class="${d.on ? 'on' : ''}"><i>${d.on ? icon('ok', 16, '#fff') : ''}</i>${d.l}</div>`).join('')}</div></div>
+  <div class="box pink">${weak ? `<h2>Weak spot</h2><p>You got ${weak.r} of your last ${weak.l.length} right in ${esc(unitName(weak.u))}.</p><button class="btn" data-a="quiz-ai" data-u="${weak.u}" ${off()}>Practice it</button>` : `<h2>Weak spots</h2><p>Take a quiz and the unit that needs the most work shows up here.</p><button class="btn" data-a="quiz-starter">Try the starter quiz</button>`}</div></aside></div>`;
+}
+
+/* ---------- Tutor ---------- */
+const chatNow = () => S.chats.find((c) => c.id === ui.chat);
+function tutor() {
+  const c = chatNow(), done = c?.msgs.some((m) => m.a), mine = S.chats.filter((x) => x.subject === S.subject);
+  const tries = { bio: ['How do enzymes lower activation energy?', 'Compare mitosis and meiosis', 'How does the lac operon work?'], chem: ['Why is water polar?', 'Find the pH of 0.025 M HNO₃', 'What does Kₑq tell me?'], env: ['What causes algal blooms?', 'Explain the nitrogen cycle', 'How does the rule of 70 work?'], psy: ['What’s negative reinforcement?', 'Compare classical and operant conditioning', 'How does an action potential fire?'], phy: ['Why do satellites stay up?', 'A 3 kg block slides down a 30° ramp. Find its acceleration', 'Graph velocity for a ball thrown up'] }[S.subject];
+  return `<div class="top"><div><h1 tabindex="-1">${esc(c?.title || 'Ask the tutor')}</h1><span class="sub">${c?.unit && unitName(c.unit) ? `Unit ${c.unit}: ${esc(unitName(c.unit))}` : esc(sub().name)}</span></div>${c ? `<button class="btn line" data-a="new-chat">${icon('plus', 20)}New chat</button>` : ''}</div>
+  <div class="chat"><div class="thread">${c ? c.msgs.map((m) => (m.role === 'user' ? `<div class="ub">${esc(m.content)}</div>` : `<div class="arow">${mascot(S.subject, 64, 'open')}${answer(m.a)}</div>`)).join('') : `<div class="hello">${mascot(S.subject, 190, 'open')}<h2>What are you stuck on?</h2><div class="tries">${tries.map((t) => `<button data-a="ask" data-q="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>`}${c?.msgs.at(-1)?.role === 'user' && !ui.busy && ui.error?.place !== 'tutor' ? '<div><button class="btn line" data-a="resume">Get an answer</button></div>' : ''}${waiting('tutor', 'Working through it…')}${problem('tutor')}
+  <div class="composer"><form class="ask" data-f="tutor"><label class="vh" for="q">Your question</label><textarea id="q" rows="1" maxlength="3000" placeholder="${c ? 'Ask a follow-up' : `Ask about ${esc(sub().name)}`}">${esc(ui.drafts.q)}</textarea><button class="send" aria-label="Ask" ${off()}>${icon('up', 24, '#ffc928')}</button></form><p class="fine">AI can make mistakes. Check important facts with your teacher or textbook.</p></div></div>
+  <aside class="rail">${done ? `<h2>Keep going</h2><div class="acts3"><button class="act v" data-a="chat-cards" ${off()}>${icon('cards', 26)}<div><b>Make flashcards</b><span>6 cards from this chat</span></div></button><button class="act y" data-a="chat-quiz" ${off()}>${icon('quiz', 26)}<div><b>Quiz me</b><span>5 questions on this chat</span></div></button><button class="act p" data-a="chat-frq" ${off()}>${icon('frq', 26)}<div><b>Try an FRQ</b><span>Graded point by point</span></div></button></div>${waiting('rail', 'Making it now…')}${problem('rail')}` : ''}${mine.length ? `<h2>Your chats</h2><div class="history">${mine.map((x) => `<div><button data-a="open-chat" data-id="${x.id}" ${x.id === ui.chat ? 'aria-current="true"' : ''}>${esc(x.title)}</button><button class="x" data-a="del-chat" data-id="${x.id}" aria-label="Delete ${esc(x.title)}">${icon('trash', 19)}</button></div>`).join('')}</div>` : ''}</aside></div>`;
+}
+function askTutor(q) {
+  q = q.trim(); if (!q) return;
+  if (ui.busy) return toast('One moment. The tutor is still working.');
+  let c = chatNow();
+  if (!c) { c = { id: uid(), subject: S.subject, title: q.slice(0, 48), unit: 0, msgs: [] }; S.chats.unshift(c); S.chats = S.chats.slice(0, 60); ui.chat = c.id; }
+  if (c.msgs.at(-1)?.role === 'user') c.msgs.pop(); // the last question never got an answer
+  c.msgs.push({ role: 'user', content: q }); ui.drafts.q = '';
+  run('tutor', 'tutor', { messages: c.msgs.map((m) => ({ role: m.role, content: m.a ? plain(m.a) : m.content })) }, (a) => {
+    if (!a?.lead) throw new Error('empty answer');
+    if (c.msgs.length === 1) c.title = a.title || c.title;
+    c.unit = a.unit | 0 || c.unit; c.msgs.push({ role: 'assistant', a }); studied();
+  });
+  $$('.thread .ub').at(-1)?.scrollIntoView({ block: 'start' });
+}
+const chatText = () => chatNow().msgs.map((m) => (m.a ? plain(m.a) : `Student asked: ${m.content}`)).join('\n\n').slice(-5000);
+
+/* ---------- Flashcards ---------- */
+const marked = (c) => {
+  const text = c.definition, hit = new Array(text.length).fill(false);
+  for (const m of c.marks) { const i = text.indexOf(m); if (i >= 0) hit.fill(true, i, i + m.length); }
+  let out = '', open = false;
+  for (let i = 0; i < text.length; i++) { if (hit[i] !== open) { out += open ? '</mark>' : '<mark>'; open = hit[i]; } out += esc(text[i]); }
+  return out + (open ? '</mark>' : '');
+};
+function cards() {
+  const r = ui.review;
+  if (r) {
+    if (!r.queue.length) return `<section class="box sun" style="margin:auto;text-align:center;display:grid;gap:16px;justify-items:center">${mascot(S.subject, 200, 'open')}<h1 tabindex="-1">That’s the deck done</h1><p class="big-p">You reviewed ${plural(r.done, 'card')}. Your streak is ${plural(streak(), 'day')}.</p><div class="acts"><button class="btn" data-a="end-review">Back to cards</button><a class="btn white" href="#quiz">Take a quiz</a></div></section>`;
+    const c = S.cards.find((x) => x.id === r.queue[0]), g = gaps(c), when = (n) => (n ? plural(n, 'day') : 'this session');
+    return `<div class="top"><div><h1 tabindex="-1">Review</h1><span class="sub">${plural(r.queue.length, 'card')} left</span></div><button class="btn line" data-a="end-review">End session</button></div>${bar((r.done / (r.done + r.queue.length)) * 100)}
+    <section class="deck"><div class="sheet"><div class="face">${r.flip ? `<small>${esc(c.term)}</small><p class="def">${marked(c)}</p><div class="acts"><button class="link" data-a="mark">Highlight selected text</button>${c.marks.length ? '<button class="link" data-a="unmark">Clear highlights</button>' : ''}</div><div class="note"><label for="note">Your note</label><textarea id="note" rows="1" maxlength="500" placeholder="Add a memory trick or example">${esc(c.note)}</textarea></div>` : `<small>${esc(unitName(c.unit) || sub().name)}</small><p class="term">${esc(c.term)}</p>`}</div></div>${r.flip ? '' : mascot(S.subject, 150)}</section>
+    ${r.flip ? `<div class="rate" role="group" aria-label="How well did you know it?">${['Again', 'Hard', 'Good', 'Easy'].map((t, i) => `<button data-a="rate" data-r="${i}"><b>${t}</b><span>${when(g[i])}</span></button>`).join('')}</div>` : '<button class="btn lg" data-a="flip">Show answer</button>'}`;
+  }
+  const mine = S.cards.filter((c) => c.subject === S.subject), due = dueCards().length;
+  return `<div class="top"><div><h1 tabindex="-1">Flashcards</h1><span class="sub">${esc(sub().name)}, ${plural(mine.length, 'card')}</span></div></div>
+  <div class="two"><section class="box sun"><h2>${due ? `${plural(due, 'card')} ready` : 'Nothing due right now'}</h2><p>${due ? 'Rate each one honestly. Cards you know come back later, and cards you miss come back sooner.' : 'Your cards come back when it’s time to see them again. You can still practice early.'}</p><button class="btn" data-a="${due ? 'review' : 'review-all'}" ${mine.length ? '' : 'disabled'}>${due ? 'Review now' : 'Practice anyway'}</button></section>
+  <section class="box soft"><h2>Make new cards</h2><div class="form">${unitSelect('card-unit')}</div><button class="btn" data-a="cards-ai" ${off()}>Write 6 cards for me</button>${waiting('cards', 'Writing your cards…')}${problem('cards')}</section></div>
+  <details class="box"><summary><b>Write your own card</b></summary><form class="form" data-f="own-card" style="margin-top:16px"><label for="own-t">Term<input type="text" id="own-t" maxlength="120" required value="${esc(ui.drafts['own-t'])}"></label><label for="own-d">Definition<textarea id="own-d" maxlength="600" required>${esc(ui.drafts['own-d'])}</textarea></label>${unitSelect('own-u')}<div><button class="btn">Add card</button></div></form></details>
+  <section><div class="top"><h2>All cards</h2><div style="flex:0 1 300px"><label class="vh" for="search">Search cards</label><input type="search" id="search" placeholder="Search cards" value="${esc(ui.search)}"></div></div><ul class="rows" id="rows">${cardRows()}</ul></section>`;
+}
+const cardRows = () => {
+  const q = ui.search.toLowerCase(), list = S.cards.filter((c) => c.subject === S.subject && (!q || (c.term + c.definition).toLowerCase().includes(q)));
+  return list.map((c) => `<li><b>${esc(c.term)}</b><span>${esc(c.definition)}</span><span>${c.due > Date.now() ? `In ${plural(Math.max(1, Math.ceil((c.due - Date.now()) / 864e5)), 'day')}` : 'Ready'}</span><button class="x" data-a="del-card" data-id="${c.id}" aria-label="Delete ${esc(c.term)}">${icon('trash', 19)}</button></li>`).join('') || '<li>No cards match that search.</li>';
+};
+
+/* ---------- Quizzes ---------- */
+const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function startQuiz(title, qs) {
+  const ready = arr(qs).filter((q) => q?.question && q.correct && arr(q.wrong).length).map((q) => ({ ...q, opts: shuffle([q.correct, ...q.wrong.slice(0, 3)]) }));
+  if (!ready.length) throw new Error('no questions');
+  ui.quiz = { title, qs: ready, i: 0, pick: null, score: 0, missed: [] };
+  go('quiz');
+}
+function quiz() {
+  const z = ui.quiz;
+  if (!z) {
+    const m = myMisses().length;
+    return `<div class="top"><div><h1 tabindex="-1">Quizzes</h1><span class="sub">${esc(sub().name)}</span></div></div><div class="two"><section class="box soft"><h2>Make me a quiz</h2><div class="form">${unitSelect('quiz-unit')}<label for="quiz-n">Length<select id="quiz-n"><option value="5">5 questions</option><option value="10">10 questions</option></select></label></div><button class="btn" data-a="quiz-ai" ${off()}>Write my quiz</button>${waiting('quiz', 'Writing your questions…')}${problem('quiz')}</section>
+    <section class="box sun"><h2>Starter quiz</h2><p>Five ready-made questions from across the course. A good first check.</p>${mascot(S.subject, 130)}<button class="btn" data-a="quiz-starter">Start</button></section>${m ? `<section class="box pink"><h2>${plural(m, 'question')} to retry</h2><p>These are the ones you’ve missed. Get one right and it leaves this list.</p><button class="btn" data-a="quiz-missed">Retry them</button></section>` : ''}</div>`;
+  }
+  if (z.i >= z.qs.length) {
+    const all = z.score === z.qs.length;
+    return `<div class="qwrap"><section><h1 tabindex="-1">${z.score} of ${z.qs.length} right</h1><p class="big-p" style="margin:12px 0 24px">${all ? 'A clean sweep. Try a harder unit next.' : 'The ones you missed are saved for a retry.'}</p>${z.missed.length ? `<ul class="pts">${z.missed.map((q) => `<li>${icon('no', 26, '#a82550')}<div><b>${esc(q.question)}</b><br>${esc(q.correct)}. ${esc(q.why)}</div></li>`).join('')}</ul>` : ''}</section><aside class="box sun form">${mascot(S.subject, 170, all ? 'open' : 'smile')}${z.missed.length ? `<button class="btn" data-a="missed-cards" ${off()}>Make cards from these</button>` : ''}<button class="btn white" data-a="end-quiz">Take another quiz</button>${waiting('quiz', 'Writing your cards…')}${problem('quiz')}</aside></div>`;
+  }
+  const q = z.qs[z.i], picked = z.pick !== null, right = q.opts[z.pick] === q.correct, L = 'ABCD';
+  return `<div class="top"><div><h2>${esc(z.title)}</h2><span class="sub">Question ${z.i + 1} of ${z.qs.length}</span></div><button class="btn line" data-a="end-quiz">Exit quiz</button></div>${bar(((z.i + picked) / z.qs.length) * 100)}
+  <div class="qwrap"><section><h1 tabindex="-1">${esc(q.question)}</h1><div class="opts">${q.opts.map((o, i) => picked ? `<div class="opt ${o === q.correct ? 'good' : i === z.pick ? 'bad' : ''}"><strong>${L[i]}</strong><span>${esc(o)}</span>${o === q.correct ? icon('ok', 26, '#14663c') + '<span class="vh">Correct answer</span>' : i === z.pick ? icon('no', 26, '#a82550') + '<span class="vh">Your answer</span>' : ''}</div>` : `<button class="opt" data-a="pick-opt" data-i="${i}"><strong>${L[i]}</strong><span>${esc(o)}</span></button>`).join('')}</div></section>
+  <aside class="fb ${picked ? `box ${right ? 'soft' : 'pink'}` : 'hint'}" aria-live="polite">${mascot(S.subject, 130, picked ? (right ? 'open' : 'hmm') : 'smile')}${picked ? `<h2>${right ? 'That’s right' : `Not quite. The answer is ${L[q.opts.indexOf(q.correct)]}.`}</h2><p>${esc(q.why)}</p><div class="acts"><button class="btn" data-a="next-q">${z.i + 1 < z.qs.length ? 'Next question' : 'See my score'}</button><button class="btn white" data-a="explain">Explain more</button></div>` : '<p>Pick an answer. You’ll see why it’s right or wrong straight away.</p>'}</aside></div>`;
+}
+
+/* ---------- FRQs ---------- */
+function frq() {
+  const f = ui.frq;
+  if (!f) return `<div class="top"><div><h1 tabindex="-1">Free-response practice</h1><span class="sub">${esc(sub().name)}</span></div></div><div class="two"><section class="box soft"><h2>Write me an FRQ</h2><p>A new question with a realistic scenario and a point-by-point rubric.</p><div class="form">${unitSelect('frq-unit')}</div><button class="btn" data-a="frq-ai" ${off()}>Write my question</button>${waiting('frq', 'Writing your question…')}${problem('frq')}</section><section class="box sun"><h2>Starter FRQ</h2><p>${esc(FRQ[S.subject].title)}. Four points, about ten minutes.</p>${mascot(S.subject, 130)}<button class="btn" data-a="frq-starter">Start</button></section></div>`;
+  const q = f.q, lines = q.parts.flatMap((p) => p.rubric.map((r) => ({ part: p.label, criterion: r }))), pts = f.grade?.points ?? (f.self ? lines.map((l, i) => ({ ...l, earned: f.self[i] })) : null);
+  const got = pts?.filter((p) => p.earned).length;
+  return `<div class="top"><div><h1 tabindex="-1">${esc(q.title)}</h1><span class="sub">${unitName(q.unit) ? `Unit ${q.unit}: ${esc(unitName(q.unit))}, ` : ''}${plural(lines.length, 'point')}</span></div><button class="btn line" data-a="end-frq">Exit</button></div>
+  ${pts ? `<section class="box ${got === pts.length ? 'soft' : 'sun'}"><div class="huge" style="margin:0"><strong>${got}</strong><span>of ${plural(pts.length, 'point')}</span></div>${f.grade ? `<p class="big-p" style="margin-top:14px">${esc(f.grade.summary)}</p>` : '<p style="margin-top:14px">Compare your answer with each line and tick the points you earned.</p>'}</section><ul class="pts">${pts.map((p, i) => `<li class="${p.earned ? 'on' : ''}">${f.grade ? (p.earned ? icon('ok', 28, '#14663c') : icon('no', 28, '#a82550')) : `<input type="checkbox" id="self-${i}" data-self="${i}" ${p.earned ? 'checked' : ''}>`}<div><label for="self-${i}"><b>Part ${esc(p.part)}. ${esc(p.criterion)}</b></label>${p.comment ? `<br>${esc(p.comment)}` : ''}</div></li>`).join('')}</ul>` : ''}
+  ${f.grade?.model ? `<details class="box"><summary><b>See a full-credit answer</b></summary><p style="margin-top:12px;white-space:pre-wrap">${esc(f.grade.model)}</p></details>` : ''}
+  <p class="big-p" style="white-space:pre-wrap">${esc(q.stem)}</p><form class="form" data-f="frq">${q.parts.map((p) => `<div class="part"><label for="frq-${esc(p.label)}">(${esc(p.label)}) ${esc(p.task)} <span class="sub">${plural(p.rubric.length, 'point')}</span></label><textarea id="frq-${esc(p.label)}" data-part="${esc(p.label)}" maxlength="3000">${esc(f.answers[p.label])}</textarea></div>`).join('')}<div class="acts"><button class="btn" ${off()}>${f.grade ? 'Grade it again' : 'Grade my answer'}</button>${f.grade ? '' : '<button type="button" class="btn line" data-a="self-grade">Check it myself</button>'}</div></form>${waiting('grade', 'Reading your answer…')}${problem('grade')}`;
+}
+function openFrq(q) {
+  const parts = arr(q?.parts).filter((p) => p.task && arr(p.rubric).length).map((p, i) => ({ ...p, label: 'abcde'[i] }));
+  if (!q?.stem || !parts.length) throw new Error('empty question');
+  ui.frq = { q: { ...q, parts }, answers: {}, grade: null, self: null }; go('frq');
+}
+
+/* ---------- Study guides ---------- */
+function guides() {
+  const u = ui.guide;
+  if (!u) return `<div class="top"><div><h1 tabindex="-1">Study guides</h1><span class="sub">${esc(sub().name)}</span></div></div><section>${sub().units.map((x, i) => { const g = S.guides[`${S.subject}-${i + 1}`], n = arr(g?.checklist).length, d = arr(g?.done).length; return `<button class="unit" data-a="open-guide" data-u="${i + 1}"><strong>${i + 1}</strong><div><b>${esc(x[0])}</b>${bar(n ? (d / n) * 100 : 0)}</div><span>${n ? `${d} of ${n} done` : 'Not started'}</span><em>${x[1]} of exam</em></button>`; }).join('')}</section>`;
+  const g = S.guides[`${S.subject}-${u}`];
+  return `<div class="top"><div><h1 tabindex="-1">${esc(unitName(u))}</h1><span class="sub">Unit ${u}, ${sub().units[u - 1][1]} of the multiple-choice section</span></div><button class="btn line" data-a="all-guides">${icon('back', 20)}All units</button></div>${g ? `<div class="guide"><section class="box sun wide"><p class="big-p">${esc(g.summary)}</p></section><section class="box check"><h2>Can you do this?</h2><div>${arr(g.checklist).map((c, i) => `<label><input type="checkbox" data-check="${i}" ${arr(g.done).includes(i) ? 'checked' : ''}><span>${esc(c)}</span></label>`).join('')}</div></section><section class="box soft"><h2>Key terms</h2><dl>${arr(g.terms).map((t) => `<dt>${esc(t.term)}</dt><dd>${esc(t.definition)}</dd>`).join('')}</dl><div><button class="btn" data-a="terms-cards">Add these to my cards</button></div></section><section class="box pink"><h2>Common mistakes</h2><ul class="ans" style="list-style:disc;padding-left:20px;display:grid;gap:8px">${arr(g.mistakes).map((m) => `<li style="margin:0">${esc(m)}</li>`).join('')}</ul></section><section class="box dark"><h2>Try this</h2><p>${esc(g.practice)}</p><div class="acts"><button class="btn white" data-a="ask" data-q="${esc(`Walk me through this question: ${g.practice}`)}">Work through it</button><button class="btn white" data-a="quiz-ai" data-u="${u}" ${off()}>Quiz me on this unit</button></div></section></div><div><button class="link" data-a="guide-ai" ${off()}>Write a new version of this guide</button></div>` : `<section class="box soft" style="display:grid;gap:16px;justify-items:start">${mascot(S.subject, 150)}<h2>No guide for this unit yet</h2><p>Get the big idea, a checklist, key terms and the mistakes that cost points. It’s saved here once it’s written.</p><button class="btn" data-a="guide-ai" ${off()}>Write my guide</button></section>`}${waiting('guide', 'Writing your guide…')}${problem('guide')}`;
+}
+
+/* ---------- About and privacy ---------- */
+const about = () => `<article class="prose"><h1 tabindex="-1">About APST</h1><p>APST is an AI study companion for five AP sciences: Biology, Chemistry, Environmental Science, Psychology and Physics 1.</p><p>Ask a question and you get a focused answer: the main idea, the points worth knowing, worked steps for math, and an AP Tip on how it’s tested. From any chat you can make flashcards, take a quiz or write a free response and have it graded point by point.</p><h2>How far to trust it</h2><p>The tutor is an AI model and it can be wrong. Its answers are written to follow the topics in the College Board’s Course and Exam Descriptions, but the College Board hasn’t reviewed them. Check anything important with your teacher or textbook. FRQ scores are practice estimates, not official scores.</p><h2>Trademarks</h2><p>AP® and Advanced Placement® are trademarks registered by the College Board, which is not affiliated with, and does not endorse, this site.</p>${S.subject ? '<div><a class="btn" href="#home">Back to studying</a></div>' : '<div><button class="btn" data-a="start">Start studying</button></div>'}</article>`;
+const privacy = () => `<article class="prose"><h1 tabindex="-1">Privacy and data</h1><p>APST has no accounts, no ads and no tracking. It’s meant for students aged 13 and up.</p><h2>What stays on this device</h2><p>Your chats, cards, notes, guides, quiz results and streak are saved in this browser. They don’t sync, and clearing your browser data removes them.</p><h2>What gets sent</h2><p>When you use the tutor, the text you type goes to APST’s server and on to Anthropic, the company that makes the AI, to write the answer. Anthropic may keep it for a limited time under its own policies. Don’t include your full name, address, school or anything private.</p><p>To keep the tutor free, the server counts requests per day using a scrambled code made from your internet address. The code changes daily.</p><h2>Delete your data</h2><p>This removes everything APST saved in this browser. It can’t be undone.</p><div><button class="btn" data-a="wipe">${ui.wipe ? 'Tap again to delete everything' : 'Delete my data'}</button></div></article>`;
+
+/* ---------- Drawing and moving around ---------- */
+const VIEWS = { home, tutor, cards, quiz, frq, guides, about, privacy };
+function draw() {
+  if (!VIEWS[ui.view]) return;
+  const k = S.subject, app = $('#app');
+  app.dataset.s = k ?? ''; app.style.setProperty('--c', sub()?.color ?? '#ffc928'); app.style.setProperty('--s', sub()?.soft ?? '#f1f0f7');
+  const keep = document.activeElement?.id, at = document.activeElement?.selectionStart;
+  $('#view').innerHTML = VIEWS[ui.view]();
+  if (keep && keep !== 'main') { const el = document.getElementById(keep); if (el && $('#view').contains(el)) { el.focus({ preventScroll: true }); try { el.setSelectionRange(at, at); } catch { /* not a text field */ } } }
+  $('#nav').innerHTML = NAV.map(([v, t, i]) => `<a href="#${v}" ${v === ui.view ? 'aria-current="page"' : ''}>${icon(i, 23)}${t}</a>`).join('');
+  $('.subj').innerHTML = k ? `${mascot(k, 46)}<div><b>${sub().name}</b><span>Switch subject</span></div>` : '<b>Pick a subject</b>';
+  const n = streak(); $('.stk').innerHTML = `${flame(38)}<div><b>${n ? `${n} day streak` : 'No streak yet'}</b><span>${n ? (S.days.includes(dayKey()) ? 'Done for today' : 'One question keeps it alive') : 'Answer one question to start'}</span></div>`;
+}
+function go(v) { if (location.hash === `#${v}`) route(); else location.hash = v; }
+function route() {
+  const v = location.hash.slice(1);
+  if (Object.hasOwn(VIEWS, v)) {
+    if (!S.subject && !['about', 'privacy'].includes(v)) { history.replaceState(null, '', '#welcome'); show(false); return pick(v); }
+    const moved = ui.view !== v; ui.view = v; ui.wipe = false; show(true); draw();
+    if (moved) { top0(); $('#view h1')?.focus({ preventScroll: true }); }
+  } else { ui.view = ''; show(false); const el = v && v !== 'welcome' && document.getElementById(v); if (el) el.scrollIntoView(); else top0(); }
+}
+function show(app) { $('#app').hidden = !app; $('#landing').hidden = app; }
+function pick(next = 'home') { ui.pending = next; const d = $('#picker'); if (!d.open) d.showModal(); }
+let toastTimer;
+function toast(text, undo) {
+  const t = $('#toast'); t.textContent = text; t.className = 'on';
+  if (undo) { const b = document.createElement('button'); b.textContent = 'Undo'; b.onclick = () => { undo(); save(); draw(); t.className = ''; }; t.append(b); }
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.className = ''; }, undo ? 7000 : 3500);
+}
+const remove = (key, id, text) => { const i = S[key].findIndex((x) => x.id === id); if (i < 0) return; const [x] = S[key].splice(i, 1); save(); draw(); toast(text, () => S[key].splice(i, 0, x)); };
+const val = (id) => Number(document.getElementById(id)?.value) || 0;
+const makeCards = (place, data) => run(place, 'cards', { count: 6, ...data }, (r) => { const n = addCards(S.subject, arr(r.cards)); toast(n ? `${plural(n, 'card')} added to your deck.` : 'You already have those cards.'); });
+const review = (list) => { ui.review = { queue: shuffle(list).map((c) => c.id), done: 0, flip: false }; go('cards'); };
+
+const ACTIONS = {
+  start: () => (S.subject ? go('home') : pick('home')),
+  pick: () => pick(ui.view || 'home'),
+  close: () => $('#picker').close(),
+  subject(b) {
+    stop();
+    if (b.dataset.k !== S.subject) Object.assign(ui, { chat: null, review: null, quiz: null, frq: null, guide: null, error: null, search: '' });
+    setSubject(b.dataset.k); $('#picker').close();
+    const q = b.dataset.q || ui.drafts.hero; ui.drafts.hero = '';
+    if (q) { ui.chat = null; go('tutor'); askTutor(q); } else go(b.dataset.q === undefined && ui.pending && ui.pending !== 'about' && ui.pending !== 'privacy' ? ui.pending : 'home');
+    ui.pending = null;
+  },
+  stop: () => { stop(); draw(); }, resume: () => askTutor(chatNow().msgs.at(-1).content), retry: () => ui.error?.retry(),
+  ask: (b) => { ui.chat = null; go('tutor'); askTutor(b.dataset.q); },
+  'new-chat': () => { ui.chat = null; ui.error = null; draw(); $('#q').focus(); },
+  'open-chat': (b) => { ui.chat = b.dataset.id; ui.error = null; draw(); top0(); },
+  'del-chat': (b) => { if (ui.chat === b.dataset.id) ui.chat = null; remove('chats', b.dataset.id, 'Chat deleted.'); },
+  'chat-cards': () => makeCards('rail', { context: chatText() }),
+  'chat-quiz': () => run('rail', 'quiz', { context: chatText(), count: 5 }, (r) => startQuiz(r.title || 'Your quiz', r.questions)),
+  'chat-frq': () => run('rail', 'frq', { unit: chatNow().unit, context: chatText() }, openFrq),
+  review: () => review(dueCards()), 'review-all': () => review(S.cards.filter((c) => c.subject === S.subject)),
+  'end-review': () => { ui.review = null; draw(); }, flip: () => { if (ui.review && !ui.review.flip) { ui.review.flip = true; selection = ''; draw(); } },
+  rate(b) { const r = ui.review, c = S.cards.find((x) => x.id === r.queue[0]), n = Number(b.dataset.r); rate(c, n); r.queue.shift(); if (n) r.done++; else r.queue.push(c.id); r.flip = false; studied(); save(); draw(); },
+  mark() { const c = S.cards.find((x) => x.id === ui.review.queue[0]), t = selection.trim(); if (!t || !c.definition.includes(t)) return toast('Select some words in the definition first.'); c.marks.push(t); selection = ''; save(); draw(); },
+  unmark() { S.cards.find((x) => x.id === ui.review.queue[0]).marks = []; save(); draw(); },
+  'cards-ai': () => makeCards('cards', { unit: val('card-unit') }),
+  'del-card': (b) => remove('cards', b.dataset.id, 'Card deleted.'),
+  'quiz-ai'(b) { const unit = Number(b.dataset.u) || val('quiz-unit'), n = val('quiz-n') || 5; ui.quiz = null; go('quiz'); run('quiz', 'quiz', { unit, count: n }, (r) => startQuiz(r.title || 'Your quiz', r.questions)); },
+  'quiz-starter': () => startQuiz('Starter quiz', shuffle(QUIZ[S.subject]).map(([unit, question, [correct, ...wrong], why]) => ({ unit, question, correct, wrong, why }))),
+  'quiz-missed': () => startQuiz('Questions to retry', shuffle(myMisses()).slice(0, 10)),
+  'pick-opt'(b) {
+    const z = ui.quiz, q = z.qs[z.i]; if (z.pick !== null) return;
+    z.pick = Number(b.dataset.i); const ok = q.opts[z.pick] === q.correct;
+    record(S.subject, q.unit, ok); studied(); S.misses = S.misses.filter((m) => !(m.subject === S.subject && m.question === q.question));
+    if (ok) z.score++; else { z.missed.push(q); const { opts, ...rest } = q; S.misses.push({ ...rest, subject: S.subject }); S.misses = S.misses.slice(-60); }
+    save(); draw(); $('[data-a="next-q"]').focus({ preventScroll: innerWidth > 1100 });
+  },
+  'next-q': () => { ui.quiz.i++; ui.quiz.pick = null; draw(); top0(); $('#view h1').focus({ preventScroll: true }); },
+  'end-quiz': () => { ui.quiz = null; ui.error = null; draw(); },
+  explain() { const z = ui.quiz, q = z.qs[z.i]; ui.chat = null; go('tutor'); askTutor(`I was asked: “${q.question}” The answer is “${q.correct}”. ${q.opts[z.pick] === q.correct ? '' : `I chose “${q.opts[z.pick]}”. `}Explain why.`); toast('Your quiz is still open under Quizzes.'); },
+  'missed-cards': () => makeCards('quiz', { count: Math.max(3, ui.quiz.missed.length), context: ui.quiz.missed.map((q) => `${q.question}\n${q.correct}. ${q.why}`).join('\n\n') }),
+  'frq-ai': () => run('frq', 'frq', { unit: val('frq-unit') }, openFrq), 'frq-starter': () => openFrq(FRQ[S.subject]),
+  'end-frq': () => { ui.frq = null; ui.error = null; draw(); },
+  'self-grade': () => { ui.frq.self = ui.frq.q.parts.flatMap((p) => p.rubric.map(() => false)); ui.error = null; studied(); save(); draw(); top0(); },
+  'open-guide': (b) => { ui.guide = Number(b.dataset.u); ui.error = null; if (ui.view === 'guides') { draw(); top0(); $('#view h1').focus({ preventScroll: true }); } else go('guides'); },
+  'all-guides': () => { ui.guide = null; ui.error = null; draw(); },
+  'guide-ai'() { const u = ui.guide, k = `${S.subject}-${u}`; run('guide', 'guide', { unit: u }, (g) => { if (!g?.summary) throw new Error('empty guide'); S.guides[k] = { ...g, done: [] }; studied(); }); },
+  'terms-cards'() { const u = ui.guide, n = addCards(S.subject, arr(S.guides[`${S.subject}-${u}`].terms).map((t) => ({ ...t, unit: u }))); toast(n ? `${plural(n, 'card')} added to your deck.` : 'You already have those cards.'); },
+  wipe() { if (!ui.wipe) { ui.wipe = true; return draw(); } wipe(); Object.assign(ui, { chat: null, review: null, quiz: null, frq: null, guide: null, wipe: false, drafts: {} }); go('welcome'); toast('Everything APST saved here is deleted.'); },
+};
+const FORMS = {
+  hero(f) { const q = f.q.value.trim(); if (!q) return ACTIONS.start(); f.reset(); ui.drafts.hero = q; pick('tutor'); $('#picker-h').textContent = 'Which subject is this for?'; },
+  tutor: () => askTutor($('#q').value),
+  'own-card'() { const n = addCards(S.subject, [{ term: $('#own-t').value.trim(), definition: $('#own-d').value.trim(), unit: val('own-u') }]); if (n) { ui.drafts['own-t'] = ui.drafts['own-d'] = ''; draw(); } toast(n ? 'Card added.' : 'You already have a card for that term.'); },
+  frq() { const f = ui.frq; if (!Object.values(f.answers).some((a) => a.trim())) return toast('Write an answer to at least one part first.'); f.grade = null; f.self = null; run('grade', 'grade', { question: f.q, answers: f.answers }, (g) => { if (!arr(g?.points).length) throw new Error('empty grade'); f.grade = g; g.points.forEach((p) => record(S.subject, f.q.unit, p.earned)); studied(); top0(); }); },
+};
+
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) ACTIONS[b.dataset.a]?.(b); });
+document.addEventListener('submit', (e) => { const f = e.target.dataset.f; if (f) { e.preventDefault(); FORMS[f](e.target); } });
+document.addEventListener('input', (e) => {
+  const t = e.target;
+  if (t.dataset.part) ui.frq.answers[t.dataset.part] = t.value;
+  else if (t.id === 'search') { ui.search = t.value; $('#rows').innerHTML = cardRows(); }
+  else if (t.id === 'note') { S.cards.find((x) => x.id === ui.review.queue[0]).note = t.value; save(); }
+  else if (['q', 'own-t', 'own-d'].includes(t.id)) ui.drafts[t.id] = t.value;
+  if (t.id === 'q') { t.style.height = 'auto'; t.style.height = `${t.scrollHeight}px`; }
+});
+document.addEventListener('change', (e) => {
+  const t = e.target;
+  if (t.dataset.check) { const g = S.guides[`${S.subject}-${ui.guide}`], i = Number(t.dataset.check); g.done = arr(g.done).filter((x) => x !== i); if (t.checked) g.done.push(i); studied(); save(); }
+  if (t.dataset.self) { ui.frq.self[t.dataset.self] = t.checked; draw(); }
+});
+// Tapping "Highlight" can clear the selection on phones, so remember the last one.
+document.addEventListener('selectionchange', () => { const s = getSelection(); if (!s.isCollapsed && s.anchorNode?.parentElement?.closest('.def')) selection = String(s); });
+document.addEventListener('keydown', (e) => {
+  if (e.target.id === 'q' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); askTutor(e.target.value); return; }
+  if (e.target.closest('input,textarea,select,button,a,summary,dialog') || e.metaKey || e.ctrlKey || e.altKey) return;
+  const n = '1234'.indexOf(e.key);
+  if (ui.view === 'cards' && ui.review?.queue.length) { if (e.key === ' ') { e.preventDefault(); ACTIONS.flip(); } else if (n >= 0 && ui.review.flip) ACTIONS.rate({ dataset: { r: n } }); }
+  if (ui.view === 'quiz' && ui.quiz && ui.quiz.i < ui.quiz.qs.length && ui.quiz.pick === null) { const i = n >= 0 ? n : 'abcd'.indexOf(e.key.toLowerCase()); if (e.key.length === 1 && i >= 0 && i < ui.quiz.qs[ui.quiz.i].opts.length) ACTIONS['pick-opt']({ dataset: { i } }); }
+});
+$('#picker').addEventListener('close', () => { $('#picker-h').textContent = 'What are you studying?'; ui.drafts.hero = ''; });
+
+/* ---------- Front page art ---------- */
+$$('[data-logo]').forEach((el) => { el.innerHTML = logo(el.dataset.logo || undefined); });
+$$('[data-m]').forEach((el) => { el.innerHTML = mascot(el.dataset.m, el.dataset.w, el.dataset.mood); });
+$$('[data-flame]').forEach((el) => { el.innerHTML = flame(el.dataset.flame); });
+$('.hero .send').innerHTML = icon('up', 26, '#ffc928'); $('#etc').innerHTML = etc();
+const HEIGHT = { bio: 264, chem: 320, env: 370, psy: 300, phy: 272 }, MOOD = { chem: 'open', phy: 'open' };
+$('#subjects').innerHTML = Object.entries(SUBJECTS).map(([k, s]) => `<div class="pod ${k}" style="--c:${s.color};--h:${HEIGHT[k]}px">${mascot(k, 216, MOOD[k])}<div class="base"><h3><button data-a="subject" data-k="${k}" data-q="">${s.name}</button></h3><p>${s.blurb}</p><button class="sq" data-a="subject" data-k="${k}" data-q="${esc(s.ask)}">${s.ask}</button></div></div>`).join('');
+$('.picks').innerHTML = Object.entries(SUBJECTS).map(([k, s]) => `<button data-a="subject" data-k="${k}" style="--c:${s.color}"><span>${s.name}</span>${mascot(k, 104, MOOD[k])}</button>`).join('');
+addEventListener('hashchange', route);
+// In the Claude preview, a new version reloads the page. Keep what was open or half typed.
+const hot = window.claude?.hot, KEEP = ['drafts', 'frq', 'quiz', 'review', 'chat', 'guide'];
+hot?.snapshot?.(() => Object.fromEntries(KEEP.map((k) => [k, ui[k]])));
+hot?.ready?.((d) => { for (const k of KEEP) if (d?.[k]) ui[k] = d[k]; if (ui.view) draw(); });
+route();

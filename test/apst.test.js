@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+
+const seen = []; let next;
+const mock = createServer(async (req, res) => {
+  const c = []; for await (const x of req) c.push(x);
+  seen.push({ url: req.url, headers: req.headers, body: JSON.parse(Buffer.concat(c)) });
+  res.writeHead(next.status ?? 200, { 'content-type': 'application/json' }); res.end(JSON.stringify(next.body));
+});
+await new Promise((r) => mock.listen(0, r));
+test.after(() => mock.close());
+process.env.ANTHROPIC_BASE_URL = `http://127.0.0.1:${mock.address().port}`;
+process.env.DAILY_LIMIT_PER_PERSON = '4';
+delete process.env.ANTHROPIC_API_KEY;
+const { POST } = await import('../api/ai.js');
+const { gaps, rate, streak, dayKey, daysTo } = await import('../public/js/store.js');
+const msg = (stop_reason, text) => ({ id: 'm', type: 'message', role: 'assistant', model: 'x', stop_reason, content: text ? [{ type: 'text', text }] : [], usage: { input_tokens: 1, output_tokens: 1 } });
+const call = (body, ip = '1.1.1.1', h = {}) => POST(new Request('http://apst.test/api/ai', { method: 'POST', headers: { host: 'apst.test', 'x-real-ip': ip, ...h }, body: typeof body === 'string' ? body : JSON.stringify(body) }));
+const ask = { task: 'tutor', data: { subject: 'bio', messages: [{ role: 'user', content: 'Why?' }] } };
+
+test('says so when no key is set', async () => { const r = await call(ask); assert.equal(r.status, 503); assert.equal((await r.json()).code, 'not_set_up'); process.env.ANTHROPIC_API_KEY = 'test'; });
+test('returns the parsed answer and sends a well-formed request', async () => {
+  next = { body: msg('end_turn', '{"lead":"Because"}') };
+  const r = await call(ask, '2.2.2.2'); assert.equal(r.status, 200); assert.deepEqual(await r.json(), { result: { lead: 'Because' } });
+  const { body, headers } = seen.at(-1);
+  assert.equal(body.model, 'claude-opus-5-6'); assert.equal(body.output_config.format.type, 'json_schema'); assert.equal(body.output_config.effort, 'low'); assert.equal(body.fallbacks, 'default'); assert.match(headers['anthropic-beta'], /server-side-fallback/);
+});
+test('rejects bad input without calling the model', async () => {
+  const n = seen.length;
+  for (const b of ['nope', 'null', {}, { task: 'constructor', data: { subject: 'bio' } }, { task: 'tutor', data: { subject: '__proto__' } }, { task: 'tutor', data: { subject: 'bio', messages: [] } }, { task: 'grade', data: { subject: 'bio' } }]) assert.equal((await call(b)).status, 400, JSON.stringify(b));
+  assert.equal((await call('x'.repeat(60001))).status, 413);
+  assert.equal((await call(ask, '3.3.3.3', { origin: 'https://evil.test' })).status, 403); assert.equal((await call(ask, '3.3.3.3', { origin: 'null' })).status, 403);
+  assert.equal(seen.length, n);
+});
+test('handles refusals, cut-off answers and rejected keys', async () => {
+  next = { body: msg('refusal') }; assert.equal((await call(ask, '4.4.4.4')).status, 422);
+  next = { body: msg('max_tokens', '{"lead":') }; assert.equal((await call(ask, '4.4.4.4')).status, 502);
+  next = { status: 401, body: { type: 'error', error: { type: 'authentication_error', message: 'bad' } } }; assert.equal((await call(ask, '4.4.4.4')).status, 503);
+});
+test('stops one person after the daily limit, not everyone', async () => {
+  next = { body: msg('end_turn', '{}') };
+  for (let i = 0; i < 4; i++) assert.equal((await call(ask, '5.5.5.5')).status, 200);
+  assert.equal((await call(ask, '5.5.5.5')).status, 429); assert.equal((await call(ask, '6.6.6.6')).status, 200);
+});
+test('spaced repetition always moves forward', () => {
+  assert.deepEqual(gaps({ gap: 0 }), [0, 1, 3, 7]);
+  for (let g = 1; g < 200; g++) { const [, h, o, e] = gaps({ gap: g }); assert.ok(g < h && h < o && o < e, String(g)); }
+  const c = { gap: 3 }; rate(c, 0); assert.equal(c.due, 0); assert.equal(c.gap, 0);
+});
+test('streaks and countdown use local dates', () => {
+  const now = new Date(2026, 2, 9, 0, 30), days = [0, 1, 2].map((n) => dayKey(new Date(2026, 2, 9 - n)));
+  assert.equal(streak(now, days), 3); assert.equal(streak(now, days.slice(1)), 2); assert.equal(streak(now, days.slice(2)), 0);
+  assert.equal(daysTo('2027-05-03', new Date(2026, 11, 26)), 128);
+});
