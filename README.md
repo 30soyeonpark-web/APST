@@ -50,7 +50,7 @@ The Google and Apple buttons appear by themselves once each one is switched on i
 |---|---|---|
 | `DAILY_LIMIT_PER_PERSON` | 25 | AI requests per student per day. Counted by account, or by internet address while accounts are off. |
 | `DAILY_LIMIT_TOTAL` | 300 | AI requests per day for the whole site |
-| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | none | Makes the counts exact. Without them, counts reset whenever the host restarts the function. |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | none | Makes the counts exact while accounts are off. Without them, counts reset whenever the host restarts the function. With accounts on, Supabase keeps exact counts. |
 | `APST_MODEL` | see `api/ai.js` | Which Claude model answers |
 
 The spend limit in the Anthropic Console is the only hard stop. Always set it.
@@ -62,7 +62,7 @@ The spend limit in the Anthropic Console is the only hard stop. Always set it.
 - Colors and layout: `public/style.css`. Course colors are in `public/js/content.js`.
 - Logo and icons: `public/js/art.js` and `public/apst-ring.svg`. Sounds: `public/js/chime.js`
 - Unit checklists (what students need to know): `public/js/checklists.js`
-- The interactive science toys: `public/js/toys.js`. The sample book: `public/js/book.js`
+- The interactive science toys: `public/js/toys.js`. The model on the front page: `public/js/model.js`. The sample book: `public/js/book.js`
 - Privacy page: `privacy` in `public/js/app.js`
 
 Run `npm test` after a change.

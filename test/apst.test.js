@@ -13,16 +13,18 @@ test.after(() => mock.close());
 process.env.ANTHROPIC_BASE_URL = `http://127.0.0.1:${mock.address().port}`;
 process.env.DAILY_LIMIT_PER_PERSON = '4';
 delete process.env.ANTHROPIC_API_KEY;
-const { POST } = await import('../api/ai.js');
+const { POST, GET: LEFT } = await import('../api/ai.js');
 const { gaps, rate, streak, dayKey, daysTo } = await import('../public/js/store.js');
 const msg = (stop_reason, text) => ({ id: 'm', type: 'message', role: 'assistant', model: 'x', stop_reason, content: text ? [{ type: 'text', text }] : [], usage: { input_tokens: 1, output_tokens: 1 } });
 const call = (body, ip = '1.1.1.1', h = {}) => POST(new Request('http://apst.test/api/ai', { method: 'POST', headers: { host: 'apst.test', 'x-real-ip': ip, ...h }, body: typeof body === 'string' ? body : JSON.stringify(body) }));
+const left = async (ip, h = {}) => (await LEFT(new Request('http://apst.test/api/ai', { headers: { 'x-real-ip': ip, ...h } }))).json();
 const ask = { task: 'tutor', data: { subject: 'bio', messages: [{ role: 'user', content: 'Why?' }] } };
 
 test('says so when no key is set', async () => { const r = await call(ask); assert.equal(r.status, 503); assert.equal((await r.json()).code, 'not_set_up'); process.env.ANTHROPIC_API_KEY = 'test'; });
 test('returns the parsed answer and sends a well-formed request', async () => {
   next = { body: msg('end_turn', '{"lead":"Because"}') };
-  const r = await call(ask, '2.2.2.2'); assert.equal(r.status, 200); assert.deepEqual(await r.json(), { result: { lead: 'Because' } });
+  const r = await call(ask, '2.2.2.2'); assert.equal(r.status, 200); assert.deepEqual(await r.json(), { result: { lead: 'Because' }, limit: 4, left: 3 });
+  assert.deepEqual(await left('2.2.2.2'), { limit: 4, left: 3 }); assert.deepEqual(await left('2.2.2.3'), { limit: 4, left: 4 });
   const { body, headers } = seen.at(-1);
   assert.equal(body.model, 'claude-haiku-5-5'); assert.equal(body.output_config.format.type, 'json_schema'); assert.equal(body.output_config.effort, 'medium'); assert.equal(body.fallbacks, undefined); assert.doesNotMatch(headers['anthropic-beta'] ?? '', /fallback/);
 });
@@ -60,10 +62,15 @@ test('refuses a secret key in the public slot', () => {
   assert.equal(authSettings({}), null);
   assert.deepEqual(authSettings({ SUPABASE_URL: `${url}/`, SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_1' }), { url, key: 'sb_publishable_1' });
   assert.ok(authSettings({ SUPABASE_URL: url, SUPABASE_PUBLISHABLE_KEY: jwt('anon') }));
+  assert.equal(authSettings({ SUPABASE_URL: url, NEXT_PUBLIC_SUPABASE_ANON_KEY: 'sb_publishable_2' }).key, 'sb_publishable_2');
   for (const key of ['', 'sb_secret_1', jwt('service_role')]) assert.throws(() => authSettings({ SUPABASE_URL: url, SUPABASE_PUBLISHABLE_KEY: key }));
 });
 test('the tutor needs a real log in once accounts are on, and counts by account', async () => {
-  const accounts = createServer((req, res) => { const t = req.headers.authorization; res.writeHead(t === 'Bearer down' ? 500 : /^Bearer u/.test(t) ? 200 : 401, { 'content-type': 'application/json' }); res.end(JSON.stringify({ id: t })); });
+  const tally = {}; let counting = false;
+  const accounts = createServer(async (req, res) => {
+    const t = req.headers.authorization;
+    if (req.url.endsWith('/count_ai')) { const c = []; for await (const x of req) c.push(x); if (!counting) { res.writeHead(404); return res.end('{}'); } if (JSON.parse(Buffer.concat(c)).spend) tally[t] = (tally[t] ?? 0) + 1; res.writeHead(200); return res.end(JSON.stringify({ mine: tally[t] ?? 0, everyone: 1 })); }
+    res.writeHead(t === 'Bearer down' ? 500 : /^Bearer u/.test(t) ? 200 : 401, { 'content-type': 'application/json' }); res.end(JSON.stringify({ id: t })); });
   await new Promise((r) => accounts.listen(0, r));
   process.env.SUPABASE_URL = `http://127.0.0.1:${accounts.address().port}`; process.env.SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_1';
   try {
@@ -76,6 +83,9 @@ test('the tutor needs a real log in once accounts are on, and counts by account'
     for (let i = 0; i < 4; i++) assert.equal((await call(ask, '7.7.7.7', { authorization: 'Bearer u1' })).status, 200);
     assert.equal((await call(ask, '8.8.8.8', { authorization: 'Bearer u1' })).status, 429);
     assert.equal((await call(ask, '7.7.7.7', { authorization: 'Bearer u2' })).status, 200);
+    counting = true; const u9 = { authorization: 'Bearer u9' };
+    assert.deepEqual(await left('9.9.9.9', u9), { limit: 4, left: 4 }); assert.deepEqual(await left('9.9.9.9'), { limit: 4, left: null });
+    assert.equal((await (await call(ask, '9.9.9.9', u9)).json()).left, 3); assert.deepEqual(await left('9.9.9.8', u9), { limit: 4, left: 3 });
     assert.equal((await GET().json()).auth.key, 'sb_publishable_1');
   } finally { delete process.env.SUPABASE_URL; delete process.env.SUPABASE_PUBLISHABLE_KEY; accounts.close(); }
 });

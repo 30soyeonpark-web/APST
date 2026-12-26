@@ -3,7 +3,7 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
-import { POST } from './api/ai.js';
+import { POST, GET as LEFT } from './api/ai.js';
 import { GET } from './api/config.js';
 
 const root = join(import.meta.dirname, 'public');
@@ -17,6 +17,7 @@ createServer(async (req, res) => {
     const r = await POST(new Request(`http://${req.headers.host}${path}`, { method: 'POST', headers: req.headers, body: Buffer.concat(chunks) }));
     res.writeHead(r.status, Object.fromEntries(r.headers)); res.end(await r.text()); return;
   }
+  if (path === '/api/ai') { const r = await LEFT(new Request(`http://${req.headers.host}${path}`, { headers: req.headers })); res.writeHead(r.status, Object.fromEntries(r.headers)); res.end(await r.text()); return; }
   if (path === '/api/config') { const r = GET(); res.writeHead(r.status, Object.fromEntries(r.headers)); res.end(await r.text()); return; }
   const file = normalize(join(root, path.endsWith('/') ? `${path}index.html` : path));
   try {

@@ -2,6 +2,7 @@
 // preview there is no server, so the page asks Claude through the viewer's account.
 import { buildRequest } from './prompts.js';
 import { token } from './auth.js';
+import { told } from './usage.js';
 
 export class AIError extends Error { constructor(code, message) { super(message); this.code = code; } }
 
@@ -30,6 +31,13 @@ export async function ask(task, data, signal) {
     throw new AIError('offline', 'You seem to be offline. Your cards and starter quizzes still work.');
   }
   const body = await res.json().catch(() => null);
+  told(body ?? {}, true);
   if (!res.ok || !body?.result) throw new AIError(body?.code ?? 'failed', body?.message ?? 'The tutor couldn’t finish that answer. Try again.');
   return body.result;
+}
+
+// Asks how many requests are left without using one.
+export async function loadUsage() {
+  if (preview) return;
+  try { const t = await token(), r = await fetch('/api/ai', { headers: t ? { Authorization: `Bearer ${t}` } : {} }); if (r.ok) told(await r.json()); } catch { /* it shows after the next answer */ }
 }
