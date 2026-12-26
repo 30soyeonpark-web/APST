@@ -3,7 +3,7 @@ import { CARDS, SUBJECTS } from './content.js';
 
 const GUEST = 'apst.v1';
 let KEY = GUEST;
-const blank = () => ({ at: 0, subject: null, days: [], chats: [], cards: [], seeded: [], progress: {}, misses: [], guides: {}, notes: {} });
+const blank = () => ({ at: 0, subject: null, days: [], chats: [], cards: [], seeded: [], progress: {}, misses: [], guides: {}, checks: {}, notes: {} });
 
 const read = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
 const write = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch { return false; } };

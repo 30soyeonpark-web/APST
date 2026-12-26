@@ -79,3 +79,10 @@ test('the tutor needs a real log in once accounts are on, and counts by account'
     assert.equal((await GET().json()).auth.key, 'sb_publishable_1');
   } finally { delete process.env.SUPABASE_URL; delete process.env.SUPABASE_PUBLISHABLE_KEY; accounts.close(); }
 });
+test('every unit of every course has a checklist', async () => {
+  const [{ CHECKLISTS }, { SUBJECTS }] = await Promise.all([import('../public/js/checklists.js'), import('../public/js/content.js')]);
+  for (const [k, s] of Object.entries(SUBJECTS)) {
+    assert.equal(CHECKLISTS[k].length, s.units.length);
+    for (const u of CHECKLISTS[k]) { assert.ok(u.length >= 6); assert.equal(new Set(u.map((x) => x.topic)).size, u.length); assert.ok(u.every((x) => x.topic && x.goal)); }
+  }
+});

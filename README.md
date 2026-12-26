@@ -1,6 +1,6 @@
 # APST
 
-An AI study site for AP Biology, Chemistry, Environmental Science, Psychology and Physics 1: tutor, flashcards, quizzes, FRQ grading, study guides and streaks.
+An AI study site for AP Biology, Chemistry, Environmental Science, Psychology and Physics 1: tutor, flashcards, quizzes, FRQ grading, unit checklists and streaks.
 
 It is plain HTML, CSS and JavaScript in `public/`, plus two small server functions in `api/`. `ai.js` keeps the AI key private, and `config.js` tells the page what is switched on. There is no build step.
 
@@ -61,6 +61,7 @@ The spend limit in the Anthropic Console is the only hard stop. Always set it.
 - How the tutor writes and grades: `public/js/prompts.js`
 - Colors and layout: `public/style.css`. Course colors are in `public/js/content.js`.
 - Logo and icons: `public/js/art.js` and `public/apst-ring.svg`. Sounds: `public/js/chime.js`
+- Unit checklists (what students need to know): `public/js/checklists.js`
 - The interactive science toys: `public/js/toys.js`. The sample book: `public/js/book.js`
 - Privacy page: `privacy` in `public/js/app.js`
 

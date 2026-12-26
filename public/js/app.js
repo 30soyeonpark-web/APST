@@ -3,9 +3,10 @@ import { icon, logo, mark } from './art.js';
 import { play, change, isPlaying, sound, quiet, hush } from './chime.js';
 import { toyHTML, mount, TOY_LABELS } from './toys.js';
 import { openBook, EXAMPLES } from './book.js';
+import { CHECKLISTS } from './checklists.js';
 import { account, start, withProvider, logIn, signUp, sendReset, setPassword, logOut, deleteAccount } from './auth.js';
 import { ask } from './ai.js';
-import { S, save, wipe, uid, studied, streak, week, dayKey, daysTo, setSubject, addCards, gaps, rate, record, last } from './store.js';
+import { S, save, wipe, uid, studied, streak, week, dayKey, daysTo, setSubject, addCards, gaps, rate, record } from './store.js';
 
 function swatch(k) { return `<i class="swatch" style="background:${SUBJECTS[k].pastel}"></i>`; }
 
@@ -14,7 +15,7 @@ const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const arr = (v) => (Array.isArray(v) ? v : []);
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const sub = () => SUBJECTS[S.subject];
-const NAV = [['home', 'Home', 'home'], ['tutor', 'Tutor', 'chat'], ['cards', 'Cards', 'cards'], ['quiz', 'Quizzes', 'quiz'], ['frq', 'FRQs', 'frq'], ['guides', 'Guides', 'book']];
+const NAV = [['home', 'Home', 'home'], ['guides', 'Checklists', 'list'], ['tutor', 'Tutor', 'chat'], ['cards', 'Cards', 'cards'], ['quiz', 'Quizzes', 'quiz'], ['frq', 'FRQs', 'frq']];
 
 // What is on screen right now. Nothing here needs to outlive the visit.
 const ui = { view: '', chat: null, review: null, quiz: null, frq: null, guide: null, busy: null, error: null, drafts: {}, search: '', pending: null, form: {}, next: '' };
@@ -79,17 +80,19 @@ function diagram(d) {
 const answer = (a) => `<div class="ans"><p class="lead">${esc(a.lead)}</p>${arr(a.points).length ? `<ul>${a.points.map((p) => `<li><b>${esc(p.key)}</b> ${esc(p.text)}</li>`).join('')}</ul>` : ''}${arr(a.steps).length ? `<ol>${a.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}${diagram(a.diagram)}${a.tip ? `<div class="tip"><b>AP Tip</b><span>${esc(a.tip)}</span></div>` : ''}</div>`;
 const plain = (a) => [a.lead, ...arr(a.points).map((p) => `${p.key} ${p.text}`), ...arr(a.steps), a.tip].filter(Boolean).join('\n');
 
-/* ---------- Home ---------- */
-const unitTiles = (status) => `<div class="tiles">${sub().units.map((u, i) => { const [pct, text] = status(i + 1); return `<button class="unit" data-a="open-guide" data-u="${i + 1}"><strong>${i + 1}</strong><b>${esc(u[0])}</b>${text ? `<span>${bar(pct)}${text}</span>` : ''}</button>`; }).join('')}</div>`;
+/* ---------- Home: the units of one course ---------- */
+const unitList = (u) => CHECKLISTS[S.subject][u - 1];
+const ticked = (u) => arr(S.checks[`${S.subject}-${u}`]).filter((i) => i < unitList(u).length);
+const setTick = (u, i, on) => { const k = `${S.subject}-${u}`; S.checks[k] = arr(S.checks[k]).filter((x) => x !== i); if (on) S.checks[k].push(i); studied(); save(); };
+const unitTiles = () => `<div class="tiles">${sub().units.map((x, i) => { const u = i + 1, all = unitList(u).length, n = ticked(u).length; return `<button class="unit" data-a="open-guide" data-u="${u}"><strong>${u}</strong><b>${esc(x[0])}</b><span>${bar((n / all) * 100)}${n === all ? 'Unit complete' : n ? `${n} of ${all} done` : `${all} things to know`}</span></button>`; }).join('')}</div>`;
 function home() {
-  const due = dueCards().length, k = S.subject, left = daysTo(sub().exam), n = streak();
-  const tried = sub().units.map((u, i) => ({ u: i + 1, l: last(k, i + 1) })).filter((x) => x.l.length);
-  const weak = tried.map((x) => ({ ...x, r: x.l.filter(Boolean).length })).filter((x) => x.r < x.l.length).sort((a, b) => a.r / a.l.length - b.r / b.l.length)[0];
-  const head = due ? `${plural(due, 'card')} to review` : tried.length ? 'You’re caught up' : 'Start with a quick quiz';
+  const due = dueCards().length, k = S.subject, left = daysTo(sub().exam), n = streak(), units = sub().units.map((x, i) => i + 1);
+  const count = units.reduce((a, u) => a + ticked(u).length, 0), next = units.find((u) => ticked(u).length && ticked(u).length < unitList(u).length) ?? units.find((u) => !ticked(u).length);
   const exam = left > 1 ? `${left} days until the exam` : left === 1 ? 'The exam is tomorrow' : left === 0 ? 'The exam is today' : '';
-  return `<section class="today"><div><p>${esc(sub().name)}</p><h1 tabindex="-1">${head}</h1><p>${exam}${n ? `<span class="small-only">${exam ? '. ' : ''}${n} day streak</span>` : ''}</p>${due ? '<button class="btn lg" data-a="review">Start review</button>' : '<button class="btn lg" data-a="quiz-starter">Start</button>'}</div>${toyHTML(k, TOY_LABELS[k])}</section>
-  ${weak ? `<section class="next"><p><b>Practice next: ${esc(unitName(weak.u))}</b><br>You got ${weak.r} of your last ${weak.l.length} right.</p>${account.ai ? `<button class="btn" data-a="quiz-ai" data-u="${weak.u}" ${off()}>Quiz me</button>` : myMisses().length ? '<button class="btn" data-a="quiz-missed">Retry what I missed</button>' : ''}</section>` : ''}
-  <section><h2>Units</h2>${unitTiles((u) => { const l = last(k, u), r = l.filter(Boolean).length; return [r * 10, l.length ? `${r} of ${l.length} right` : '']; })}</section>`;
+  const more = [exam, n ? `<span class="small-only">${n} day streak</span>` : ''].filter(Boolean).join('. ');
+  return `<section class="today"><div><h1 tabindex="-1">${esc(sub().name)}</h1><p>Each unit has a checklist of what you need to know. Check off what you’ve got, and ask the tutor about the rest.</p>${more ? `<p>${more}</p>` : ''}${next ? `<button class="btn lg" data-a="open-guide" data-u="${next}">${count ? 'Continue' : 'Start'} Unit ${next}</button>` : `<a class="btn lg" href="#quiz">Take a quiz</a>`}</div>${toyHTML(k, TOY_LABELS[k])}</section>
+  <section><h2>Choose a unit</h2>${unitTiles()}</section>
+  ${due ? `<section class="next"><p><b>${plural(due, 'flashcard')} to review</b><br>A few minutes a day keeps old units fresh.</p><button class="btn line" data-a="review">Review cards</button></section>` : ''}`;
 }
 
 /* ---------- Tutor ---------- */
@@ -102,23 +105,23 @@ function tutor() {
   if (!c) return `<section class="hello"><p class="sub">${esc(sub().name)} tutor</p><h1 tabindex="-1">What are you working on?</h1>${composer()}${account.ai ? FINE : '<p class="fine"><b>Live answers aren’t on yet.</b> The site owner still has to add an AI key. Until then, here’s a written example.</p>'}
   <h2>${account.ai ? 'Or start with one of these' : 'Try this one'}</h2><div class="tries">${tries.map((t) => `<button data-a="ask" data-q="${esc(t)}">${esc(t)}${icon('ar', 22)}</button>`).join('')}</div>
   ${mine.length ? `<h2>Your chats</h2><div class="history">${mine.map((x) => `<div><button data-a="open-chat" data-id="${x.id}">${esc(x.title)}</button><button class="x" data-a="del-chat" data-id="${x.id}" aria-label="Delete ${esc(x.title)}">${icon('trash', 19)}</button></div>`).join('')}</div>` : ''}</section>`;
-  return `<div class="top"><div><h1 tabindex="-1">${esc(c.title)}</h1><span class="sub">${c.unit && unitName(c.unit) ? `Unit ${c.unit}: ${esc(unitName(c.unit))}` : esc(sub().name)}</span></div><button class="btn line" data-a="new-chat">${icon('plus', 20)}New chat</button></div>
+  return `<div class="top"><div><h1 tabindex="-1">${esc(c.title)}</h1><span class="sub">${c.unit && unitName(c.unit) ? `Unit ${c.unit}: ${esc(unitName(c.unit))}` : esc(sub().name)}</span></div>${c.from ? `<button class="btn line" data-a="open-guide" data-u="${c.from.u}">${icon('back', 20)}Unit ${c.from.u} checklist</button>` : `<button class="btn line" data-a="new-chat">${icon('plus', 20)}New chat</button>`}</div>
   <div class="thread">${c.msgs.map((m) => (m.role === 'user' ? `<div class="ub">${esc(m.content)}</div>` : `${m.example ? '<p class="fine tag">Written example, not a live AI answer</p>' : ''}${answer(m.a)}`)).join('')}${c.msgs.at(-1)?.role === 'user' && !ui.busy && ui.error?.place !== 'tutor' && account.ai ? '<div><button class="btn line" data-a="resume">Get an answer</button></div>' : ''}${waiting('tutor', 'Working through it…')}${problem('tutor')}
-  ${done && account.ai ? `<section class="keep" aria-label="Keep going">${[['cards', 'Make flashcards'], ['quiz', 'Quiz me on this'], ['frq', 'Try an FRQ']].map(([a, t]) => `<button class="btn line" data-a="chat-${a}" ${off()}>${icon(a, 22)}${t}</button>`).join('')}</section>${waiting('rail', 'Making it now…')}${problem('rail')}` : ''}</div>
+  ${done && account.ai ? `<section class="keep" aria-label="Keep going">${c.from?.i !== undefined && !ticked(c.from.u).includes(c.from.i) ? `<button class="btn" data-a="got-it">${icon('ok', 22)}I know this now</button>` : ''}${[['cards', 'Make flashcards'], ['quiz', 'Quiz me on this'], ['frq', 'Try an FRQ']].map(([a, t]) => `<button class="btn line" data-a="chat-${a}" ${off()}>${icon(a, 22)}${t}</button>`).join('')}</section>${waiting('rail', 'Making it now…')}${problem('rail')}` : ''}</div>
   <div class="composer">${composer(c)}${account.ai ? FINE : ''}</div>`;
 }
-function askTutor(q) {
+function askTutor(q, from) {
   q = q.trim(); if (!q) return;
   if (ui.busy) return toast('One moment. The tutor is still working.');
   let c = chatNow();
-  if (!c) { c = { id: uid(), subject: S.subject, title: q.slice(0, 48), unit: 0, msgs: [] }; S.chats.unshift(c); S.chats = S.chats.slice(0, 60); ui.chat = c.id; }
+  if (!c) { c = { id: uid(), subject: S.subject, title: q.slice(0, 48), unit: from?.u ?? 0, msgs: [], ...(from && { from }) }; S.chats.unshift(c); S.chats = S.chats.slice(0, 60); ui.chat = c.id; }
   if (c.msgs.at(-1)?.role === 'user') c.msgs.pop(); // the last question never got an answer
   c.msgs.push({ role: 'user', content: q }); ui.drafts.q = '';
   if (!account.ai && q === sub().ask) { const a = EXAMPLES[S.subject]; Object.assign(c, { title: a.title, unit: a.unit }); c.msgs.push({ role: 'assistant', a, example: true }); studied(); save(); draw(); return; }
   run('tutor', 'tutor', { messages: c.msgs.map((m) => ({ role: m.role, content: m.a ? plain(m.a) : m.content })) }, (a) => {
     if (!a?.lead) throw new Error('empty answer');
     if (c.msgs.length === 1) c.title = a.title || c.title;
-    c.unit = a.unit | 0 || c.unit; c.msgs.push({ role: 'assistant', a }); studied();
+    c.unit = c.from?.u || a.unit | 0 || c.unit; c.msgs.push({ role: 'assistant', a }); studied();
   });
   $$('.thread .ub').at(-1)?.scrollIntoView({ block: 'start' });
 }
@@ -195,17 +198,24 @@ function openFrq(q) {
   ui.frq = { q: { ...q, parts }, answers: {}, grade: null, self: null }; go('frq');
 }
 
-/* ---------- Study guides ---------- */
+/* ---------- Unit checklists ---------- */
 function guides() {
   const u = ui.guide;
-  if (!u) return `<div class="top"><div><h1 tabindex="-1">Study guides</h1><span class="sub">${esc(sub().name)}</span></div></div>${unitTiles((n) => { const g = S.guides[`${S.subject}-${n}`], all = arr(g?.checklist).length, d = arr(g?.done).length; return [all ? (d / all) * 100 : 0, all ? `${d} of ${all} done` : '']; })}`;
-  const g = S.guides[`${S.subject}-${u}`];
-  return `<div class="top"><div><h1 tabindex="-1">${esc(unitName(u))}</h1><span class="sub">Unit ${u}, ${sub().units[u - 1][1]} of the multiple-choice section</span></div><button class="btn line" data-a="all-guides">${icon('back', 20)}All units</button></div>${g ? `<div class="guide"><section class="box sun wide"><p class="big-p">${esc(g.summary)}</p></section><section class="box check"><h2>Can you do this?</h2><div>${arr(g.checklist).map((c, i) => `<label><input type="checkbox" data-check="${i}" ${arr(g.done).includes(i) ? 'checked' : ''}><span>${esc(c)}</span></label>`).join('')}</div></section><section class="box soft"><h2>Key terms</h2><dl>${arr(g.terms).map((t) => `<dt>${esc(t.term)}</dt><dd>${esc(t.definition)}</dd>`).join('')}</dl><div><button class="btn" data-a="terms-cards">Add these to my cards</button></div></section><section class="box pink"><h2>Common mistakes</h2><ul class="ans" style="list-style:disc;padding-left:20px;display:grid;gap:8px">${arr(g.mistakes).map((m) => `<li style="margin:0">${esc(m)}</li>`).join('')}</ul></section><section class="box dark"><h2>Try this</h2><p>${esc(g.practice)}</p><div class="acts">${account.ai ? `<button class="btn white" data-a="ask" data-q="${esc(`Walk me through this question: ${g.practice}`)}">Work through it</button>` : ''}${account.ai ? `<button class="btn white" data-a="quiz-ai" data-u="${u}" ${off()}>Quiz me on this unit</button>` : ''}</div></section></div>${account.ai ? `<div><button class="link" data-a="guide-ai" ${off()}>Write a new version of this guide</button></div>` : ''}` : `<section class="box soft" style="display:grid;gap:16px;justify-items:start"><h2>No guide for this unit yet</h2><p>Get the big idea, a checklist, key terms and the mistakes that cost points. It’s saved here once it’s written.</p>${needsAI(`<button class="btn" data-a="guide-ai" ${off()}>Write my guide</button>`, 'The tutor can write it')}</section>`}${waiting('guide', 'Writing your guide…')}${problem('guide')}`;
+  if (!u) return `<div class="top"><div><h1 tabindex="-1">Unit checklists</h1><span class="sub">Everything you need to know for ${esc(sub().name)}, unit by unit</span></div></div>${unitTiles()}`;
+  const list = unitList(u), done = ticked(u), g = S.guides[`${S.subject}-${u}`], units = sub().units.length;
+  return `<div><button class="btn line" data-a="all-guides">${icon('back', 20)}All units</button></div>
+  <div class="unit-top"><div><p class="sub">${esc(sub().name)}, Unit ${u}</p><h1 tabindex="-1">${esc(unitName(u))}</h1></div>${account.ai ? `<button class="btn" data-a="study-unit" ${off()}>${icon('chat', 22)}Study this unit with AI</button>` : ''}</div>
+  <div class="tally" aria-live="polite">${bar((done.length / list.length) * 100)}<b>${done.length === list.length ? 'You’ve checked off the whole unit' : `${done.length} of ${list.length} done`}</b></div>
+  <p>${account.ai ? 'Check a line when you can do it without notes. Stuck on one? Press Ask AI and the tutor teaches it to you.' : 'Check a line when you can do it without notes. The Ask AI buttons start working once the AI is connected.'}</p>
+  <ol class="checks">${list.map((x, i) => `<li class="${done.includes(i) ? 'on' : ''}"><label><input type="checkbox" id="tick-${i}" data-check="${i}" ${done.includes(i) ? 'checked' : ''}><span><b>${esc(x.topic)}</b>${esc(x.goal)}</span></label><button class="btn line" data-a="ask-line" data-i="${i}" ${account.ai ? off() : 'disabled'} aria-label="Ask AI about ${esc(x.topic)}">Ask AI</button></li>`).join('')}</ol>
+  ${account.ai ? `<section><h2>Test yourself on this unit</h2><div class="acts"><button class="btn" data-a="quiz-ai" data-u="${u}" ${off()}>${icon('quiz', 22)}Quiz me</button><button class="btn line" data-a="frq-ai" data-u="${u}" ${off()}>${icon('frq', 22)}Try an FRQ</button>${g ? '' : `<button class="btn line" data-a="guide-ai" ${off()}>${icon('cards', 22)}Get key terms</button>`}</div>${waiting('guide', 'Writing your key terms…')}${problem('guide')}</section>` : ''}
+  ${g ? `<div class="guide"><section class="box"><h2>Key terms</h2><dl>${arr(g.terms).map((t) => `<dt>${esc(t.term)}</dt><dd>${esc(t.definition)}</dd>`).join('')}</dl><div><button class="btn" data-a="terms-cards">Add these to my cards</button></div></section><section class="box"><h2>Common mistakes</h2><ul class="ans" style="list-style:disc;padding-left:20px;display:grid;gap:8px">${arr(g.mistakes).map((m) => `<li style="margin:0">${esc(m)}</li>`).join('')}</ul></section></div>` : ''}
+  ${u < units ? `<div><button class="btn line" data-a="open-guide" data-u="${u + 1}">Next: Unit ${u + 1}, ${esc(unitName(u + 1))}${icon('ar', 20)}</button></div>` : ''}`;
 }
 
 /* ---------- About and privacy ---------- */
 const about = () => `<article class="prose"><h1 tabindex="-1">About APST</h1><p>APST is an AI study companion for five AP sciences: Biology, Chemistry, Environmental Science, Psychology and Physics 1.</p><p>Ask a question and you get a focused answer: the main idea, the points worth knowing, worked steps for math, and an AP Tip on how it’s tested. From any chat you can make flashcards, take a quiz or write a free response and have it graded point by point.</p><h2>How far to trust it</h2><p>The tutor is an AI model and it can be wrong. Its answers are written to follow the topics in the College Board’s Course and Exam Descriptions, but the College Board hasn’t reviewed them. Check anything important with your teacher or textbook. FRQ scores are practice estimates, not official scores.</p><h2>Trademarks</h2><p>AP® and Advanced Placement® are trademarks registered by the College Board, which is not affiliated with, and does not endorse, this site.</p>${S.subject ? '<div><a class="btn" href="#home">Back to studying</a></div>' : '<div><button class="btn" data-a="start">Start studying</button></div>'}</article>`;
-const privacy = () => `<article class="prose"><h1 tabindex="-1">Privacy and data</h1><p>APST has no ads and no tracking. It’s for students aged 13 and up.</p>${account.on ? `<h2>Your account</h2><p>We keep your email address and, if you use Google or Apple to log in, the name and picture they share. If you choose a password, it’s stored in a scrambled form that we can’t read. Accounts run on Supabase, a database service.</p><h2>Your study data</h2><p>Your chats, cards, notes, guides, quiz results and streak are saved to your account and in this browser. No other student can see them. The people who run APST can reach the database when they need to fix a problem.</p>` : '<h2>What stays on this device</h2><p>Your chats, cards, notes, guides, quiz results and streak are saved in this browser. They don’t sync, and clearing your browser data removes them.</p>'}<h2>What the tutor sends</h2><p>When you use the tutor, the text you type goes to APST’s server and on to Anthropic, the company that makes the AI, to write the answer. Anthropic may keep it for a limited time under its own policies. Don’t include your full name, address, school or anything private.</p><p>The server counts requests per day using a scrambled code made from your ${account.on ? 'account' : 'internet address'}. The code changes daily.</p><h2>Delete your data</h2><p>This removes your study data${account.on ? ' from your account and this browser' : ' from this browser'}. It can’t be undone.${account.user ? ' To remove the account too, go to <a href="#account">your account</a>.' : ''}</p>${locked() ? '<p><a href="#login">Log in</a> to delete your data.</p>' : `<div><button class="btn line danger" data-a="wipe">${ui.wipe ? 'Tap again to delete everything' : 'Delete my study data'}</button></div>`}</article>`;
+const privacy = () => `<article class="prose"><h1 tabindex="-1">Privacy and data</h1><p>APST has no ads and no tracking. It’s for students aged 13 and up.</p>${account.on ? `<h2>Your account</h2><p>We keep your email address and, if you use Google or Apple to log in, the name and picture they share. If you choose a password, it’s stored in a scrambled form that we can’t read. Accounts run on Supabase, a database service.</p><h2>Your study data</h2><p>Your chats, cards, notes, checklists, quiz results and streak are saved to your account and in this browser. No other student can see them. The people who run APST can reach the database when they need to fix a problem.</p>` : '<h2>What stays on this device</h2><p>Your chats, cards, notes, checklists, quiz results and streak are saved in this browser. They don’t sync, and clearing your browser data removes them.</p>'}<h2>What the tutor sends</h2><p>When you use the tutor, the text you type goes to APST’s server and on to Anthropic, the company that makes the AI, to write the answer. Anthropic may keep it for a limited time under its own policies. Don’t include your full name, address, school or anything private.</p><p>The server counts requests per day using a scrambled code made from your ${account.on ? 'account' : 'internet address'}. The code changes daily.</p><h2>Delete your data</h2><p>This removes your study data${account.on ? ' from your account and this browser' : ' from this browser'}. It can’t be undone.${account.user ? ' To remove the account too, go to <a href="#account">your account</a>.' : ''}</p>${locked() ? '<p><a href="#login">Log in</a> to delete your data.</p>' : `<div><button class="btn line danger" data-a="wipe">${ui.wipe ? 'Tap again to delete everything' : 'Delete my study data'}</button></div>`}</article>`;
 
 /* ---------- Accounts ---------- */
 const field = (id, label, type, auto, extra = '') => `<label for="${id}">${label}<input type="${type}" id="${id}" autocomplete="${auto}" required maxlength="200" ${extra} value="${type === 'email' ? esc(ui.drafts.email) : ''}"></label>`;
@@ -324,12 +334,15 @@ const ACTIONS = {
   'end-quiz': () => { ui.quiz = null; ui.error = null; draw(); },
   explain() { const z = ui.quiz, q = z.qs[z.i]; ui.chat = null; go('tutor'); askTutor(`I was asked: “${q.question}” The answer is “${q.correct}”. ${q.opts[z.pick] === q.correct ? '' : `I chose “${q.opts[z.pick]}”. `}Explain why.`); toast('Your quiz is still open under Quizzes.'); },
   'missed-cards': () => makeCards('quiz', { count: Math.max(3, ui.quiz.missed.length), context: ui.quiz.missed.map((q) => `${q.question}\n${q.correct}. ${q.why}`).join('\n\n') }),
-  'frq-ai': () => run('frq', 'frq', { unit: val('frq-unit') }, openFrq), 'frq-starter': () => openFrq(FRQ[S.subject]),
+  'frq-ai'(b) { const unit = Number(b.dataset.u) || val('frq-unit'); ui.frq = null; go('frq'); run('frq', 'frq', { unit }, openFrq); }, 'frq-starter': () => openFrq(FRQ[S.subject]),
   'end-frq': () => { ui.frq = null; ui.error = null; draw(); },
   'self-grade': () => { ui.frq.self = ui.frq.q.parts.flatMap((p) => p.rubric.map(() => false)); ui.error = null; studied(); save(); draw(); top0(); },
   'open-guide': (b) => { ui.guide = Number(b.dataset.u); ui.error = null; if (ui.view === 'guides') { draw(); top0(); $('#view h1').focus({ preventScroll: true }); } else go('guides'); },
+  'ask-line'(b) { const u = ui.guide, i = Number(b.dataset.i), x = unitList(u)[i]; if (ui.busy) return toast('One moment. The tutor is still working.'); ui.chat = null; go('tutor'); askTutor(`Teach me this from Unit ${u}, ${unitName(u)}. ${x.topic}: ${x.goal}. Then ask me one question to check that I understand.`, { u, i }); },
+  'study-unit'() { const u = ui.guide, left = unitList(u).filter((x, i) => !ticked(u).includes(i)); ui.chat = null; go('tutor'); askTutor(`I want to study Unit ${u}, ${unitName(u)}. ${left.length ? `I still need to learn: ${left.map((x) => x.topic).join(', ')}. Start with the first one, then we’ll go through the rest one at a time.` : 'I’ve checked off everything. Ask me a hard question to make sure.'}`, { u }); },
+  'got-it'() { const { u, i } = chatNow().from; setTick(u, i, true); sound('right'); ui.guide = u; go('guides'); toast(`Checked off: ${unitList(u)[i].topic}`); },
   'all-guides': () => { ui.guide = null; ui.error = null; draw(); },
-  'guide-ai'() { const u = ui.guide, k = `${S.subject}-${u}`; run('guide', 'guide', { unit: u }, (g) => { if (!g?.summary) throw new Error('empty guide'); S.guides[k] = { ...g, done: [] }; studied(); }); },
+  'guide-ai'() { const u = ui.guide, k = `${S.subject}-${u}`; run('guide', 'guide', { unit: u }, (g) => { if (!arr(g?.terms).length) throw new Error('empty guide'); S.guides[k] = g; studied(); }); },
   'terms-cards'() { const u = ui.guide, n = addCards(S.subject, arr(S.guides[`${S.subject}-${u}`].terms).map((t) => ({ ...t, unit: u }))); toast(n ? `${plural(n, 'card')} added to your deck.` : 'You already have those cards.'); },
   async provider(b) { ui.form = { busy: true }; draw(); const e = await withProvider(b.dataset.p); if (e) { ui.form = { error: e }; draw(); } },
   async logout() { stop(); const saved = await logOut(); fresh(); go('welcome'); toast(saved ? 'You’re logged out.' : 'You’re logged out. Your latest work hadn’t reached your account, so it’s kept in this browser until you log in again.'); },
@@ -371,7 +384,7 @@ document.addEventListener('input', (e) => {
 document.addEventListener('change', (e) => {
   const t = e.target;
   if ('show' in t.dataset) $('#pw').type = t.checked ? 'text' : 'password';
-  if (t.dataset.check) { const g = S.guides[`${S.subject}-${ui.guide}`], i = Number(t.dataset.check); g.done = arr(g.done).filter((x) => x !== i); if (t.checked) g.done.push(i); studied(); save(); }
+  if (t.dataset.check) { const all = unitList(ui.guide).length; setTick(ui.guide, Number(t.dataset.check), t.checked); if (t.checked) sound(ticked(ui.guide).length === all ? 'done' : 'tap', ticked(ui.guide).length); draw(); }
   if (t.dataset.self) { ui.frq.self[t.dataset.self] = t.checked; draw(); }
 });
 // Tapping "Highlight" can clear the selection on phones, so remember the last one.

@@ -138,3 +138,9 @@ thead{display:none}tr{display:grid;gap:4px;padding:16px 0;border-bottom:1px soli
 
 /* While the AI is off, what works comes first */
 .two .box:not(:has(button)){order:2;background:none}
+
+/* Unit checklists */
+.unit-top{display:flex;justify-content:space-between;align-items:end;gap:18px;flex-wrap:wrap}.unit-top h1{font-size:clamp(32px,4vw,52px);line-height:1.04}
+.tally{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:18px}.tally .bar{height:12px;border-radius:6px}.tally .bar i{border-radius:6px;transition:width .3s}
+.checks{border-top:1px solid var(--line)}.checks li{display:flex;align-items:center;gap:16px;border-bottom:1px solid var(--line)}.checks label{flex:1;display:flex;gap:16px;align-items:flex-start;padding:16px 0;font-weight:400;font-size:18px;line-height:1.4;cursor:pointer}.checks label b{display:block}.checks input{width:26px;height:26px;flex:none;margin:0;accent-color:var(--c)}.checks .btn{flex:none;padding:8px 16px}.checks .on label{color:var(--mute)}.checks li:hover .btn:not(:disabled){background:var(--p);border-color:var(--p)}
+@media(max-width:700px){.checks li{gap:10px}.checks label{gap:12px;font-size:17px}.checks .btn{padding:8px 12px}}

@@ -22,7 +22,7 @@ const SCHEMAS = {
   quiz: obj({ title: str, questions: list(obj({ unit: int, question: str, correct: str, wrong: list(str), why: str })) }),
   frq: obj({ title: str, unit: int, stem: str, parts: list(obj({ label: str, task: str, rubric: list(str) })) }),
   grade: obj({ points: list(obj({ part: str, criterion: str, earned: { type: 'boolean' }, comment: str })), summary: str, model: str }),
-  guide: obj({ summary: str, checklist: list(str), terms: list(obj({ term: str, definition: str })), mistakes: list(str), practice: str }),
+  guide: obj({ terms: list(obj({ term: str, definition: str })), mistakes: list(str) }),
 };
 
 const SYSTEM = `You are APST, a patient tutor for high school students taking AP science courses. Your readers are often 14 to 18 years old.
@@ -60,7 +60,7 @@ const TASKS = {
   quiz: (d, s) => `Write ${count(d.count, 3, 10, 5)} multiple-choice questions in AP style on ${d.context ? 'the material below' : unitLine(s, d.unit)}. Prefer applying ideas over recalling words, and mix the difficulty. Each has one clearly correct answer and exactly 3 wrong answers based on real misconceptions, all similar in length. "why" explains in one to three sentences why the correct answer is right and why the most tempting wrong one is not. The answers will be shuffled, so never mention option letters or positions.`,
   frq: (d, s) => `Write one original short free-response question in AP style on ${unitLine(s, d.unit)}. The stem gives a realistic scenario with any data needed, in text only. Use 3 parts labelled a, b and c with AP task verbs such as describe, explain, calculate, predict and justify. "rubric" lists what earns each point, one string per point, 4 or 5 points across all the parts.`,
   grade: () => `Grade the student's response the way an AP reader would. Return one entry in "points" for each rubric line, in order, copying the line into "criterion". Award a point only if the response clearly shows it, but accept any correct wording and equivalent reasoning. "comment" tells the student in one sentence what earned the point or what was missing. "summary" is one or two encouraging, honest sentences with the most useful next step. "model" is a full-credit answer to the whole question.`,
-  guide: (d, s) => `Write a study guide for ${unitLine(s, d.unit)}. "summary" is 2 or 3 sentences on the big idea. "checklist" has 6 to 9 things the student should be able to do, each starting with a verb. "terms" has 8 to 12 key terms with one-sentence definitions. "mistakes" has 3 or 4 common errors on the exam, each with the fix. "practice" is one short question to try.`,
+  guide: (d, s) => `List the key terms and common mistakes for ${unitLine(s, d.unit)}. "terms" has 8 to 12 key terms with one-sentence definitions. "mistakes" has 3 or 4 common errors on the exam, each with the fix.`,
 };
 
 export const TASK_NAMES = Object.keys(TASKS);
