@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <title>APST science tutor</title>
-<meta name="claude:search" content="APST is an AI study site for five AP sciences: Biology, Chemistry, Environmental Science, Psychology and Physics 1. Students ask a tutor questions, review spaced-repetition flashcards, take graded quizzes, write free responses graded point by point, and follow unit study guides. Textbook-style design with a white ground, serif headings and one color per course.">
+<meta name="claude:search" content="APST is an AI study site for five AP sciences: Biology, Chemistry, Environmental Science, Psychology and Physics 1. Students ask a tutor questions, review spaced-repetition flashcards, take graded quizzes, write free responses graded point by point, and follow unit study guides. Textbook-style design with a white ground, one pastel color, one small interactive science toy per course, and a page-turning book of sample answers.">
 <meta name="description" content="Study for AP Biology, Chemistry, Environmental Science, Psychology or Physics 1. Ask a question, get an answer built around what earns points, then practice it with flashcards, quizzes and graded free responses.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#ffffff">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="apst-ring.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/source-sans-3-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/source-serif-4-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts/fonts.css">
@@ -20,7 +20,7 @@
   <nav class="nav" aria-label="Main">
     <a href="#welcome" data-logo aria-label="APST home"></a>
     <div class="links"><a href="#tour">How it works</a><a href="#courses">Courses</a><a href="#what-is-ap">What is AP?</a><a href="#about">About</a></div>
-    <div class="enter"><a class="login" href="#login">Log in</a><button class="btn" data-a="start"><span class="out">Start studying</span><span class="inn">Open my courses</span></button></div>
+    <div class="enter"><button class="speaker" data-a="sound" aria-label="Sound"></button><a class="login" href="#login">Log in</a><button class="btn" data-a="start"><span class="out">Start studying</span><span class="inn">Open my courses</span></button></div>
   </nav>
 
   <main>
@@ -38,22 +38,8 @@
     <ul id="covers" aria-label="Courses"></ul>
 
     <section class="band tour" id="tour">
-      <div class="lcol">
-        <h2>Answers you can study from</h2>
-        <p>Each answer leads with the main idea, then lists what earns credit. Calculations are worked line by line, and processes and graphs are drawn when a picture helps.</p>
-        <p>Every answer ends with an AP Tip: how the idea is tested, and how students lose the point.</p>
-      </div>
-      <figure class="paper ans">
-        <figcaption>Why does the electron transport chain make more ATP than glycolysis?</figcaption>
-        <p class="lead">Glycolysis captures a little of glucose’s energy directly. The electron transport chain captures the energy carried by all the electrons.</p>
-        <ul>
-          <li><b>Glycolysis nets 2 ATP</b> per glucose, made by substrate-level phosphorylation.</li>
-          <li><b>NADH and FADH₂ carry electrons</b> to the inner mitochondrial membrane, where their energy pumps H⁺ out of the matrix.</li>
-          <li><b>H⁺ flows back through ATP synthase</b>, making about 26–28 more ATP.</li>
-        </ul>
-        <div id="etc"></div>
-        <div class="tip"><b>AP Tip</b><span>Name the proton gradient. “It makes more energy” rarely earns the point.</span></div>
-      </figure>
+      <div class="intro"><h2>See how it answers</h2><p>One page from each course. Every answer gives the main idea, what earns credit, and how students lose the point.</p></div>
+      <div id="sample"></div>
     </section>
 
     <section class="band tools">
@@ -89,7 +75,7 @@
 </div>
 
 <div id="app" hidden>
-  <aside class="side"><a href="#welcome" data-logo aria-label="APST front page"></a><button class="subj" data-a="pick"></button><nav id="nav" aria-label="Study tools"></nav><div class="grow"></div><div class="stk"></div><div class="acct"></div><div class="sidelinks"><a href="#about">About</a><a href="#privacy">Privacy and data</a></div></aside>
+  <aside class="side"><a href="#welcome" data-logo aria-label="APST front page"></a><button class="subj" data-a="pick"></button><nav id="nav" aria-label="Study tools"></nav><div class="grow"></div><button class="speaker" data-a="sound" aria-label="Sound"></button><div class="stk"></div><div class="acct"></div><div class="sidelinks"><a href="#about">About</a><a href="#privacy">Privacy and data</a></div></aside>
   <main id="main" tabindex="-1"><div id="view"></div></main>
 </div>
 

@@ -46,6 +46,41 @@ export function wear(look) {
   look.colors.forEach((c, i) => document.documentElement.style.setProperty(`--l${i}`, c));
 }
 
+// One switch for every sound on the site, remembered in this browser.
+export const quiet = { on: false };
+try { quiet.on = localStorage.getItem('apst.quiet') === '1'; } catch { /* it can't be remembered here */ }
+export function hush(on) { quiet.on = on; if (on) audio?.close().catch(() => {}); try { localStorage.setItem('apst.quiet', on ? '1' : '0'); } catch { /* same */ } if (!on) sound('right'); }
+
+let shared = null;
+const SCALE = [67, 69, 72, 74, 76, 79, 81, 84, 86, 88, 91];
+const SOUNDS = {
+  tap: (c, t, n) => note(c, kalimba, SCALE[((n % SCALE.length) + SCALE.length) % SCALE.length], t, 0.12),
+  drop: (c, t) => [79, 76, 72].forEach((k, i) => note(c, drops, k, t + i * 0.07, 0.1)),
+  hush: (c, t) => [72, 65].forEach((k, i) => note(c, warm, k, t + i * 0.12, 0.12)),
+  flip: (c, t) => paper(c, t, 0.13, 0.1),
+  page: (c, t) => paper(c, t, 0.42, 0.16),
+  right: (c, t) => [79, 84].forEach((k, i) => note(c, marimba, k, t + i * 0.09, 0.13)),
+  wrong: (c, t) => [67, 64].forEach((k, i) => note(c, warm, k, t + i * 0.12, 0.09)),
+  done: (c, t) => [72, 76, 79, 84].forEach((k, i) => note(c, marimba, k, t + i * 0.1, 0.13, i === 3 ? 2 : 1)),
+};
+// Paper: soft noise that rises and falls in pitch.
+function paper(ctx, at, length, level) {
+  const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * length), ctx.sampleRate), d = buffer.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const src = ctx.createBufferSource(), band = ctx.createBiquadFilter(), gain = ctx.createGain();
+  src.buffer = buffer; band.type = 'bandpass'; band.Q.value = 0.7;
+  band.frequency.setValueAtTime(900, at); band.frequency.linearRampToValueAtTime(3600, at + length * 0.55); band.frequency.linearRampToValueAtTime(1300, at + length);
+  gain.gain.setValueAtTime(0, at); gain.gain.linearRampToValueAtTime(level, at + length * 0.45); gain.gain.linearRampToValueAtTime(0, at + length);
+  src.connect(band).connect(gain).connect(ctx.destination); src.start(at);
+}
+export function sound(name, n = 0) {
+  if (quiet.on) return;
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  if (!Audio) return;
+  shared ??= new Audio();
+  shared.resume().then(() => SOUNDS[name](shared, shared.currentTime + 0.01, n)).catch(() => {});
+}
+
 let audio = null, now = 0;
 const playing = new WeakMap();
 
@@ -63,7 +98,7 @@ export function change(el) {
   wear(LOOKS[now]);
   play(el);
   const Audio = window.AudioContext || window.webkitAudioContext;
-  if (!Audio) return;
+  if (!Audio || quiet.on) return;
   audio?.close().catch(() => {}); // a second click starts over instead of piling up
   audio = new Audio();
   const mine = audio, look = LOOKS[now];

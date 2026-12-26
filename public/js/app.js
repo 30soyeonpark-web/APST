@@ -1,11 +1,13 @@
 import { SUBJECTS, QUIZ, FRQ } from './content.js';
-import { icon, logo, mark, etc } from './art.js';
-import { play, change, isPlaying } from './chime.js';
+import { icon, logo, mark } from './art.js';
+import { play, change, isPlaying, sound, quiet, hush } from './chime.js';
+import { toyHTML, mount, TOY_LABELS } from './toys.js';
+import { openBook, EXAMPLES } from './book.js';
 import { account, start, withProvider, logIn, signUp, sendReset, setPassword, logOut, deleteAccount } from './auth.js';
 import { ask } from './ai.js';
 import { S, save, wipe, uid, studied, streak, week, dayKey, daysTo, setSubject, addCards, gaps, rate, record, last } from './store.js';
 
-function swatch(k) { return `<i class="swatch" style="background:${SUBJECTS[k].color}"></i>`; }
+function swatch(k) { return `<i class="swatch" style="background:${SUBJECTS[k].pastel}"></i>`; }
 
 const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)];
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -33,14 +35,16 @@ async function run(place, task, data, done) {
     if (ctrl.signal.aborted) return;
     ui.busy = null;
     if (!e.code) console.error(e);
-    ui.error = { place, message: e.code ? e.message : 'The tutor’s answer didn’t come through properly. Try again.', retry: () => run(place, task, data, done) };
+    ui.error = { place, code: e.code, message: e.code ? e.message : 'The tutor’s answer didn’t come through properly. Try again.', retry: () => run(place, task, data, done) };
   }
   if (!save()) toast('This browser’s storage is full or blocked, so new work won’t be saved.');
   draw();
 }
 const stop = () => { ui.busy?.ctrl.abort(); ui.busy = null; };
 const waiting = (place, text) => ui.busy?.place === place ? `<div class="wait" role="status"><i class="spin"></i><div>${text}<button class="link" data-a="stop">Stop</button></div></div>` : '';
-const problem = (place) => ui.error?.place === place ? `<div class="err" role="alert"><span>${esc(ui.error.message)}</span><button class="btn" data-a="retry">Try again</button></div>` : '';
+const problem = (place) => ui.error?.place === place ? `<div class="err" role="alert"><span>${esc(ui.error.message)}</span>${ui.error.code === 'not_set_up' ? '' : '<button class="btn" data-a="retry">Try again</button>'}</div>` : '';
+// Parts that write something new only show once the AI is connected.
+const needsAI = (html, what) => (account.ai ? html : `<p class="fine">${what} once the AI is connected.</p>`);
 const off = () => (ui.busy ? 'disabled' : '');
 
 /* ---------- Shared pieces ---------- */
@@ -76,28 +80,32 @@ const answer = (a) => `<div class="ans"><p class="lead">${esc(a.lead)}</p>${arr(
 const plain = (a) => [a.lead, ...arr(a.points).map((p) => `${p.key} ${p.text}`), ...arr(a.steps), a.tip].filter(Boolean).join('\n');
 
 /* ---------- Home ---------- */
+const unitTiles = (status) => `<div class="tiles">${sub().units.map((u, i) => { const [pct, text] = status(i + 1); return `<button class="unit" data-a="open-guide" data-u="${i + 1}"><strong>${i + 1}</strong><b>${esc(u[0])}</b>${text ? `<span>${bar(pct)}${text}</span>` : ''}</button>`; }).join('')}</div>`;
 function home() {
   const due = dueCards().length, k = S.subject, left = daysTo(sub().exam), n = streak();
   const tried = sub().units.map((u, i) => ({ u: i + 1, l: last(k, i + 1) })).filter((x) => x.l.length);
   const weak = tried.map((x) => ({ ...x, r: x.l.filter(Boolean).length })).filter((x) => x.r < x.l.length).sort((a, b) => a.r / a.l.length - b.r / b.l.length)[0];
-  const head = due ? `${plural(due, 'card')} ready to review` : tried.length ? 'You’re caught up' : 'Start with a quick quiz';
-  const exam = left > 1 ? `The ${sub().name} exam is in ${left} days.` : left === 1 ? `The ${sub().name} exam is tomorrow.` : left === 0 ? `The ${sub().name} exam is today.` : `Studying ${sub().name}.`;
-  return `<section class="today"><div><h1 tabindex="-1">${head}</h1><p>${exam}</p><div class="acts">${due ? '<button class="btn" data-a="review">Review cards</button>' : '<a class="btn" href="#quiz">Take a quiz</a>'}<a class="btn white" href="#tutor">Ask the tutor</a></div></div></section>
-  <div class="cols"><section><h2>Units</h2><p class="sub">Bars show how many of your last 10 answers in the unit were right.</p>${sub().units.map((u, i) => { const l = last(k, i + 1), r = l.filter(Boolean).length; return `<button class="unit" data-a="open-guide" data-u="${i + 1}"><strong>${i + 1}</strong><div><b>${esc(u[0])}</b>${bar(r * 10)}</div><span>${l.length ? `${r} of ${l.length} right` : 'Not started'}</span><em>${u[1]} of exam</em></button>`; }).join('')}<p class="fine" style="margin-top:12px">Exam weights are for the multiple-choice section, from the College Board.</p></section>
-  <aside class="rc"><div class="box dark"><h2>Your streak</h2><p>${n ? (S.days.includes(dayKey()) ? 'Any card, quiz or question counts.' : 'Study today to keep it going.') : 'Answer one question to start a streak.'}</p><div class="huge"><strong>${n}</strong><span>${n === 1 ? 'day' : 'days'}</span></div><div class="days">${week().map((d) => `<div class="${d.on ? 'on' : ''}"><i>${d.on ? icon('ok', 15, '#fff') : ''}</i>${d.l}</div>`).join('')}</div></div>
-  <div class="box pink">${weak ? `<h2>Weak spot</h2><p>You got ${weak.r} of your last ${weak.l.length} right in ${esc(unitName(weak.u))}.</p><button class="btn" data-a="quiz-ai" data-u="${weak.u}" ${off()}>Practice it</button>` : `<h2>Weak spots</h2><p>Take a quiz and the unit that needs the most work shows up here.</p><button class="btn" data-a="quiz-starter">Try the starter quiz</button>`}</div></aside></div>`;
+  const head = due ? `${plural(due, 'card')} to review` : tried.length ? 'You’re caught up' : 'Start with a quick quiz';
+  const exam = left > 1 ? `${left} days until the exam` : left === 1 ? 'The exam is tomorrow' : left === 0 ? 'The exam is today' : '';
+  return `<section class="today"><div><p>${esc(sub().name)}</p><h1 tabindex="-1">${head}</h1><p>${exam}${n ? `<span class="small-only">${exam ? '. ' : ''}${n} day streak</span>` : ''}</p>${due ? '<button class="btn lg" data-a="review">Start review</button>' : '<button class="btn lg" data-a="quiz-starter">Start</button>'}</div>${toyHTML(k, TOY_LABELS[k])}</section>
+  ${weak ? `<section class="next"><p><b>Practice next: ${esc(unitName(weak.u))}</b><br>You got ${weak.r} of your last ${weak.l.length} right.</p>${account.ai ? `<button class="btn" data-a="quiz-ai" data-u="${weak.u}" ${off()}>Quiz me</button>` : myMisses().length ? '<button class="btn" data-a="quiz-missed">Retry what I missed</button>' : ''}</section>` : ''}
+  <section><h2>Units</h2>${unitTiles((u) => { const l = last(k, u), r = l.filter(Boolean).length; return [r * 10, l.length ? `${r} of ${l.length} right` : '']; })}</section>`;
 }
 
 /* ---------- Tutor ---------- */
 const chatNow = () => S.chats.find((c) => c.id === ui.chat);
+const composer = (c) => `<form class="ask" data-f="tutor"><label class="vh" for="q">Your question</label><textarea id="q" rows="1" maxlength="3000" placeholder="${!account.ai ? 'You can type your own questions once the AI is connected' : c ? 'Ask a follow-up' : `Ask anything about ${esc(sub().name)}`}" ${account.ai ? '' : 'disabled'}>${esc(ui.drafts.q)}</textarea><button class="send" aria-label="Ask" ${off() || (account.ai ? '' : 'disabled')}>${icon('up', 24)}</button></form>`;
+const FINE = '<p class="fine">AI can make mistakes. Check important facts with your teacher or textbook.</p>';
 function tutor() {
   const c = chatNow(), done = c?.msgs.some((m) => m.a), mine = S.chats.filter((x) => x.subject === S.subject);
-  const tries = { bio: ['How do enzymes lower activation energy?', 'Compare mitosis and meiosis', 'How does the lac operon work?'], chem: ['Why is water polar?', 'Find the pH of 0.025 M HNO₃', 'What does Kₑq tell me?'], env: ['What causes algal blooms?', 'Explain the nitrogen cycle', 'How does the rule of 70 work?'], psy: ['What’s negative reinforcement?', 'Compare classical and operant conditioning', 'How does an action potential fire?'], phy: ['Why do satellites stay up?', 'A 3 kg block slides down a 30° ramp. Find its acceleration', 'Graph velocity for a ball thrown up'] }[S.subject];
-  return `<div class="top"><div><h1 tabindex="-1">${esc(c?.title || 'Ask the tutor')}</h1><span class="sub">${c?.unit && unitName(c.unit) ? `Unit ${c.unit}: ${esc(unitName(c.unit))}` : esc(sub().name)}</span></div>${c ? `<button class="btn line" data-a="new-chat">${icon('plus', 20)}New chat</button>` : ''}</div>
-  ${account.ai ? '' : '<p class="notice"><b>The tutor is switched off.</b> The owner of this site still has to add an AI key. Flashcards, starter quizzes and starter FRQs work now.</p>'}
-  <div class="chat"><div class="thread">${c ? c.msgs.map((m) => (m.role === 'user' ? `<div class="ub">${esc(m.content)}</div>` : `${answer(m.a)}`)).join('') : `<div class="hello"><h2>What are you working on?</h2><div class="tries">${tries.map((t) => `<button data-a="ask" data-q="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>`}${c?.msgs.at(-1)?.role === 'user' && !ui.busy && ui.error?.place !== 'tutor' ? '<div><button class="btn line" data-a="resume">Get an answer</button></div>' : ''}${waiting('tutor', 'Working through it…')}${problem('tutor')}
-  <div class="composer"><form class="ask" data-f="tutor"><label class="vh" for="q">Your question</label><textarea id="q" rows="1" maxlength="3000" placeholder="${c ? 'Ask a follow-up' : `Ask about ${esc(sub().name)}`}">${esc(ui.drafts.q)}</textarea><button class="send" aria-label="Ask" ${off()}>${icon('up', 22, '#fff')}</button></form><p class="fine">AI can make mistakes. Check important facts with your teacher or textbook.</p></div></div>
-  <aside class="rail">${done ? `<h2>Keep going</h2><div class="acts3"><button class="act v" data-a="chat-cards" ${off()}>${icon('cards', 26)}<div><b>Make flashcards</b><span>6 cards from this chat</span></div></button><button class="act y" data-a="chat-quiz" ${off()}>${icon('quiz', 26)}<div><b>Quiz me</b><span>5 questions on this chat</span></div></button><button class="act p" data-a="chat-frq" ${off()}>${icon('frq', 26)}<div><b>Try an FRQ</b><span>Graded point by point</span></div></button></div>${waiting('rail', 'Making it now…')}${problem('rail')}` : ''}${mine.length ? `<h2>Your chats</h2><div class="history">${mine.map((x) => `<div><button data-a="open-chat" data-id="${x.id}" ${x.id === ui.chat ? 'aria-current="true"' : ''}>${esc(x.title)}</button><button class="x" data-a="del-chat" data-id="${x.id}" aria-label="Delete ${esc(x.title)}">${icon('trash', 19)}</button></div>`).join('')}</div>` : ''}</aside></div>`;
+  const tries = !account.ai ? [sub().ask] : { bio: ['How do enzymes lower activation energy?', 'Compare mitosis and meiosis', 'How does the lac operon work?'], chem: ['Why is water polar?', 'Find the pH of 0.025 M HNO₃', 'What does Kₑq tell me?'], env: ['What causes algal blooms?', 'Explain the nitrogen cycle', 'How does the rule of 70 work?'], psy: ['What’s negative reinforcement?', 'Compare classical and operant conditioning', 'How does an action potential fire?'], phy: ['Why do satellites stay up?', 'A 3 kg block slides down a 30° ramp. Find its acceleration', 'Graph velocity for a ball thrown up'] }[S.subject];
+  if (!c) return `<section class="hello"><p class="sub">${esc(sub().name)} tutor</p><h1 tabindex="-1">What are you working on?</h1>${composer()}${account.ai ? FINE : '<p class="fine"><b>Live answers aren’t on yet.</b> The site owner still has to add an AI key. Until then, here’s a written example.</p>'}
+  <h2>${account.ai ? 'Or start with one of these' : 'Try this one'}</h2><div class="tries">${tries.map((t) => `<button data-a="ask" data-q="${esc(t)}">${esc(t)}${icon('ar', 22)}</button>`).join('')}</div>
+  ${mine.length ? `<h2>Your chats</h2><div class="history">${mine.map((x) => `<div><button data-a="open-chat" data-id="${x.id}">${esc(x.title)}</button><button class="x" data-a="del-chat" data-id="${x.id}" aria-label="Delete ${esc(x.title)}">${icon('trash', 19)}</button></div>`).join('')}</div>` : ''}</section>`;
+  return `<div class="top"><div><h1 tabindex="-1">${esc(c.title)}</h1><span class="sub">${c.unit && unitName(c.unit) ? `Unit ${c.unit}: ${esc(unitName(c.unit))}` : esc(sub().name)}</span></div><button class="btn line" data-a="new-chat">${icon('plus', 20)}New chat</button></div>
+  <div class="thread">${c.msgs.map((m) => (m.role === 'user' ? `<div class="ub">${esc(m.content)}</div>` : `${m.example ? '<p class="fine tag">Written example, not a live AI answer</p>' : ''}${answer(m.a)}`)).join('')}${c.msgs.at(-1)?.role === 'user' && !ui.busy && ui.error?.place !== 'tutor' && account.ai ? '<div><button class="btn line" data-a="resume">Get an answer</button></div>' : ''}${waiting('tutor', 'Working through it…')}${problem('tutor')}
+  ${done && account.ai ? `<section class="keep" aria-label="Keep going">${[['cards', 'Make flashcards'], ['quiz', 'Quiz me on this'], ['frq', 'Try an FRQ']].map(([a, t]) => `<button class="btn line" data-a="chat-${a}" ${off()}>${icon(a, 22)}${t}</button>`).join('')}</section>${waiting('rail', 'Making it now…')}${problem('rail')}` : ''}</div>
+  <div class="composer">${composer(c)}${account.ai ? FINE : ''}</div>`;
 }
 function askTutor(q) {
   q = q.trim(); if (!q) return;
@@ -106,6 +114,7 @@ function askTutor(q) {
   if (!c) { c = { id: uid(), subject: S.subject, title: q.slice(0, 48), unit: 0, msgs: [] }; S.chats.unshift(c); S.chats = S.chats.slice(0, 60); ui.chat = c.id; }
   if (c.msgs.at(-1)?.role === 'user') c.msgs.pop(); // the last question never got an answer
   c.msgs.push({ role: 'user', content: q }); ui.drafts.q = '';
+  if (!account.ai && q === sub().ask) { const a = EXAMPLES[S.subject]; Object.assign(c, { title: a.title, unit: a.unit }); c.msgs.push({ role: 'assistant', a, example: true }); studied(); save(); draw(); return; }
   run('tutor', 'tutor', { messages: c.msgs.map((m) => ({ role: m.role, content: m.a ? plain(m.a) : m.content })) }, (a) => {
     if (!a?.lead) throw new Error('empty answer');
     if (c.msgs.length === 1) c.title = a.title || c.title;
@@ -126,16 +135,16 @@ const marked = (c) => {
 function cards() {
   const r = ui.review;
   if (r) {
-    if (!r.queue.length) return `<section class="box done"><h1 tabindex="-1">Review complete</h1><p class="big-p">You reviewed ${plural(r.done, 'card')}. Your streak is ${plural(streak(), 'day')}.</p><div class="acts"><button class="btn" data-a="end-review">Back to cards</button><a class="btn white" href="#quiz">Take a quiz</a></div></section>`;
+    if (!r.queue.length) return `<section class="box done"><div class="logo-play">${mark(96)}</div><h1 tabindex="-1">Review complete</h1><p class="big-p">You reviewed ${plural(r.done, 'card')}. Your streak is ${plural(streak(), 'day')}.</p><div class="acts"><button class="btn" data-a="end-review">Back to cards</button><a class="btn white" href="#quiz">Take a quiz</a></div></section>`;
     const c = S.cards.find((x) => x.id === r.queue[0]), g = gaps(c), when = (n) => (n ? plural(n, 'day') : 'this session');
     return `<div class="top"><div><h1 tabindex="-1">Review</h1><span class="sub">${plural(r.queue.length, 'card')} left</span></div><button class="btn line" data-a="end-review">End session</button></div>${bar((r.done / (r.done + r.queue.length)) * 100)}
-    <section class="deck"><div class="sheet"><div class="face">${r.flip ? `<small>${esc(c.term)}</small><p class="def">${marked(c)}</p><div class="acts"><button class="link" data-a="mark">Highlight selected text</button>${c.marks.length ? '<button class="link" data-a="unmark">Clear highlights</button>' : ''}</div><div class="note"><label for="note">Your note</label><textarea id="note" rows="1" maxlength="500" placeholder="Add a memory trick or example">${esc(c.note)}</textarea></div>` : `<small>${esc(unitName(c.unit) || sub().name)}</small><p class="term">${esc(c.term)}</p>`}</div></div></section>
+    <section class="deck"><div class="sheet"><div class="face ${r.turn ? 'turned' : ''}">${r.flip ? `<small>${esc(c.term)}</small><p class="def">${marked(c)}</p><div class="acts"><button class="link" data-a="mark">Highlight selected text</button>${c.marks.length ? '<button class="link" data-a="unmark">Clear highlights</button>' : ''}</div><div class="note"><label for="note">Your note</label><textarea id="note" rows="1" maxlength="500" placeholder="Add a memory trick or example">${esc(c.note)}</textarea></div>` : `<small>${esc(unitName(c.unit) || sub().name)}</small><p class="term">${esc(c.term)}</p>`}</div></div></section>
     ${r.flip ? `<div class="rate" role="group" aria-label="How well did you know it?">${['Again', 'Hard', 'Good', 'Easy'].map((t, i) => `<button data-a="rate" data-r="${i}"><b>${t}</b><span>${when(g[i])}</span></button>`).join('')}</div>` : '<button class="btn lg" data-a="flip">Show answer</button>'}`;
   }
   const mine = S.cards.filter((c) => c.subject === S.subject), due = dueCards().length;
   return `<div class="top"><div><h1 tabindex="-1">Flashcards</h1><span class="sub">${esc(sub().name)}, ${plural(mine.length, 'card')}</span></div></div>
   <div class="two"><section class="box sun"><h2>${due ? `${plural(due, 'card')} ready` : 'Nothing due right now'}</h2><p>${due ? 'Rate each one honestly. Cards you know come back later, and cards you miss come back sooner.' : 'Your cards come back when it’s time to see them again. You can still practice early.'}</p><button class="btn" data-a="${due ? 'review' : 'review-all'}" ${mine.length ? '' : 'disabled'}>${due ? 'Review now' : 'Practice anyway'}</button></section>
-  <section class="box soft"><h2>Make new cards</h2><div class="form">${unitSelect('card-unit')}</div><button class="btn" data-a="cards-ai" ${off()}>Write 6 cards for me</button>${waiting('cards', 'Writing your cards…')}${problem('cards')}</section></div>
+  <section class="box"><h2>Make new cards</h2>${needsAI(`<div class="form">${unitSelect('card-unit')}</div><button class="btn" data-a="cards-ai" ${off()}>Write 6 cards for me</button>`, 'The tutor can write cards for you')}${waiting('cards', 'Writing your cards…')}${problem('cards')}</section></div>
   <details class="box"><summary><b>Write your own card</b></summary><form class="form" data-f="own-card" style="margin-top:16px"><label for="own-t">Term<input type="text" id="own-t" maxlength="120" required value="${esc(ui.drafts['own-t'])}"></label><label for="own-d">Definition<textarea id="own-d" maxlength="600" required>${esc(ui.drafts['own-d'])}</textarea></label>${unitSelect('own-u')}<div><button class="btn">Add card</button></div></form></details>
   <section><div class="top"><h2>All cards</h2><div style="flex:0 1 300px"><label class="vh" for="search">Search cards</label><input type="search" id="search" placeholder="Search cards" value="${esc(ui.search)}"></div></div><ul class="rows" id="rows">${cardRows()}</ul></section>`;
 }
@@ -156,29 +165,29 @@ function quiz() {
   const z = ui.quiz;
   if (!z) {
     const m = myMisses().length;
-    return `<div class="top"><div><h1 tabindex="-1">Quizzes</h1><span class="sub">${esc(sub().name)}</span></div></div><div class="two"><section class="box soft"><h2>Make me a quiz</h2><div class="form">${unitSelect('quiz-unit')}<label for="quiz-n">Length<select id="quiz-n"><option value="5">5 questions</option><option value="10">10 questions</option></select></label></div><button class="btn" data-a="quiz-ai" ${off()}>Write my quiz</button>${waiting('quiz', 'Writing your questions…')}${problem('quiz')}</section>
+    return `<div class="top"><div><h1 tabindex="-1">Quizzes</h1><span class="sub">${esc(sub().name)}</span></div></div><div class="two"><section class="box soft"><h2>Make me a quiz</h2>${needsAI(`<div class="form">${unitSelect('quiz-unit')}<label for="quiz-n">Length<select id="quiz-n"><option value="5">5 questions</option><option value="10">10 questions</option></select></label></div><button class="btn" data-a="quiz-ai" ${off()}>Write my quiz</button>`, 'You can get a new quiz on any unit')}${waiting('quiz', 'Writing your questions…')}${problem('quiz')}</section>
     <section class="box sun"><h2>Starter quiz</h2><p>Five ready-made questions from across the course. A good first check.</p><button class="btn" data-a="quiz-starter">Start</button></section>${m ? `<section class="box pink"><h2>${plural(m, 'question')} to retry</h2><p>These are the ones you’ve missed. Get one right and it leaves this list.</p><button class="btn" data-a="quiz-missed">Retry them</button></section>` : ''}</div>`;
   }
   if (z.i >= z.qs.length) {
     const all = z.score === z.qs.length;
-    return `<div class="qwrap"><section><h1 tabindex="-1">${z.score} of ${z.qs.length} right</h1><p class="big-p" style="margin:12px 0 24px">${all ? 'Every answer correct. Try another unit next.' : 'The ones you missed are saved for a retry.'}</p>${z.missed.length ? `<ul class="pts">${z.missed.map((q) => `<li>${icon('no', 26, '#a3243b')}<div><b>${esc(q.question)}</b><br>${esc(q.correct)}. ${esc(q.why)}</div></li>`).join('')}</ul>` : ''}</section><aside class="box sun form"><h2>What next?</h2>${z.missed.length ? `<button class="btn" data-a="missed-cards" ${off()}>Make cards from these</button>` : ''}<button class="btn white" data-a="end-quiz">Take another quiz</button>${waiting('quiz', 'Writing your cards…')}${problem('quiz')}</aside></div>`;
+    return `<div class="qwrap"><section><h1 tabindex="-1">${z.score} of ${z.qs.length} right</h1><p class="big-p" style="margin:12px 0 24px">${all ? 'Every answer correct. Try another unit next.' : 'The ones you missed are saved for a retry.'}</p>${z.missed.length ? `<ul class="pts">${z.missed.map((q) => `<li>${icon('no', 26, '#a3243b')}<div><b>${esc(q.question)}</b><br>${esc(q.correct)}. ${esc(q.why)}</div></li>`).join('')}</ul>` : ''}</section><aside class="box sun form"><h2>What next?</h2>${z.missed.length ? `${account.ai ? `<button class="btn" data-a="missed-cards" ${off()}>Make cards from these</button>` : '<button class="btn" data-a="quiz-missed">Retry these</button>'}` : ''}<button class="btn white" data-a="end-quiz">Take another quiz</button>${waiting('quiz', 'Writing your cards…')}${problem('quiz')}</aside></div>`;
   }
   const q = z.qs[z.i], picked = z.pick !== null, right = q.opts[z.pick] === q.correct, L = 'ABCD';
   return `<div class="top"><div><h2>${esc(z.title)}</h2><span class="sub">Question ${z.i + 1} of ${z.qs.length}</span></div><button class="btn line" data-a="end-quiz">Exit quiz</button></div>${bar(((z.i + picked) / z.qs.length) * 100)}
   <div class="qwrap"><section><h1 tabindex="-1">${esc(q.question)}</h1><div class="opts">${q.opts.map((o, i) => picked ? `<div class="opt ${o === q.correct ? 'good' : i === z.pick ? 'bad' : ''}"><strong>${L[i]}</strong><span>${esc(o)}</span>${o === q.correct ? icon('ok', 26, '#17683f') + '<span class="vh">Correct answer</span>' : i === z.pick ? icon('no', 26, '#a3243b') + '<span class="vh">Your answer</span>' : ''}</div>` : `<button class="opt" data-a="pick-opt" data-i="${i}"><strong>${L[i]}</strong><span>${esc(o)}</span></button>`).join('')}</div></section>
-  <aside class="fb ${picked ? `box ${right ? 'soft' : 'pink'}` : 'hint'}" aria-live="polite">${picked ? `<h2>${right ? 'Correct' : `Incorrect. The answer is ${L[q.opts.indexOf(q.correct)]}.`}</h2><p>${esc(q.why)}</p><div class="acts"><button class="btn" data-a="next-q">${z.i + 1 < z.qs.length ? 'Next question' : 'See my score'}</button><button class="btn white" data-a="explain">Explain more</button></div>` : '<p>Pick an answer. You’ll see why it’s right or wrong straight away.</p>'}</aside></div>`;
+  <aside class="fb ${picked ? `box ${right ? 'soft' : 'pink'}` : 'hint'}" aria-live="polite">${picked ? `<h2>${right ? 'Correct' : `Incorrect. The answer is ${L[q.opts.indexOf(q.correct)]}.`}</h2><p>${esc(q.why)}</p><div class="acts"><button class="btn" data-a="next-q">${z.i + 1 < z.qs.length ? 'Next question' : 'See my score'}</button>${account.ai ? '<button class="btn white" data-a="explain">Explain more</button>' : ''}</div>` : '<p>Pick an answer. You’ll see why it’s right or wrong straight away.</p>'}</aside></div>`;
 }
 
 /* ---------- FRQs ---------- */
 function frq() {
   const f = ui.frq;
-  if (!f) return `<div class="top"><div><h1 tabindex="-1">Free-response practice</h1><span class="sub">${esc(sub().name)}</span></div></div><div class="two"><section class="box soft"><h2>Write me an FRQ</h2><p>A new question with a realistic scenario and a point-by-point rubric.</p><div class="form">${unitSelect('frq-unit')}</div><button class="btn" data-a="frq-ai" ${off()}>Write my question</button>${waiting('frq', 'Writing your question…')}${problem('frq')}</section><section class="box sun"><h2>Starter FRQ</h2><p>${esc(FRQ[S.subject].title)}. Four points, about ten minutes.</p><button class="btn" data-a="frq-starter">Start</button></section></div>`;
+  if (!f) return `<div class="top"><div><h1 tabindex="-1">Free-response practice</h1><span class="sub">${esc(sub().name)}</span></div></div><div class="two"><section class="box soft"><h2>Write me an FRQ</h2><p>A new question with a realistic scenario and a point-by-point rubric.</p>${needsAI(`<div class="form">${unitSelect('frq-unit')}</div><button class="btn" data-a="frq-ai" ${off()}>Write my question</button>`, 'You can get new questions')}${waiting('frq', 'Writing your question…')}${problem('frq')}</section><section class="box sun"><h2>Starter FRQ</h2><p>${esc(FRQ[S.subject].title)}. Four points, about ten minutes.</p><button class="btn" data-a="frq-starter">Start</button></section></div>`;
   const q = f.q, lines = q.parts.flatMap((p) => p.rubric.map((r) => ({ part: p.label, criterion: r }))), pts = f.grade?.points ?? (f.self ? lines.map((l, i) => ({ ...l, earned: f.self[i] })) : null);
   const got = pts?.filter((p) => p.earned).length;
   return `<div class="top"><div><h1 tabindex="-1">${esc(q.title)}</h1><span class="sub">${unitName(q.unit) ? `Unit ${q.unit}: ${esc(unitName(q.unit))}, ` : ''}${plural(lines.length, 'point')}</span></div><button class="btn line" data-a="end-frq">Exit</button></div>
   ${pts ? `<section class="box ${got === pts.length ? 'soft' : 'sun'}"><div class="huge" style="margin:0"><strong>${got}</strong><span>of ${plural(pts.length, 'point')}</span></div>${f.grade ? `<p class="big-p" style="margin-top:14px">${esc(f.grade.summary)}</p>` : '<p style="margin-top:14px">Compare your answer with each line and tick the points you earned.</p>'}</section><ul class="pts">${pts.map((p, i) => `<li class="${p.earned ? 'on' : ''}">${f.grade ? (p.earned ? icon('ok', 28, '#17683f') : icon('no', 28, '#a3243b')) : `<input type="checkbox" id="self-${i}" data-self="${i}" ${p.earned ? 'checked' : ''}>`}<div><label for="self-${i}"><b>Part ${esc(p.part)}. ${esc(p.criterion)}</b></label>${p.comment ? `<br>${esc(p.comment)}` : ''}</div></li>`).join('')}</ul>` : ''}
   ${f.grade?.model ? `<details class="box"><summary><b>See a full-credit answer</b></summary><p style="margin-top:12px;white-space:pre-wrap">${esc(f.grade.model)}</p></details>` : ''}
-  <p class="big-p" style="white-space:pre-wrap">${esc(q.stem)}</p><form class="form" data-f="frq">${q.parts.map((p) => `<div class="part"><label for="frq-${esc(p.label)}">(${esc(p.label)}) ${esc(p.task)} <span class="sub">${plural(p.rubric.length, 'point')}</span></label><textarea id="frq-${esc(p.label)}" data-part="${esc(p.label)}" maxlength="3000">${esc(f.answers[p.label])}</textarea></div>`).join('')}<div class="acts"><button class="btn" ${off()}>${f.grade ? 'Grade it again' : 'Grade my answer'}</button>${f.grade ? '' : '<button type="button" class="btn line" data-a="self-grade">Check it myself</button>'}</div></form>${waiting('grade', 'Reading your answer…')}${problem('grade')}`;
+  <p class="big-p" style="white-space:pre-wrap">${esc(q.stem)}</p><form class="form" data-f="frq">${q.parts.map((p) => `<div class="part"><label for="frq-${esc(p.label)}">(${esc(p.label)}) ${esc(p.task)} <span class="sub">${plural(p.rubric.length, 'point')}</span></label><textarea id="frq-${esc(p.label)}" data-part="${esc(p.label)}" maxlength="3000">${esc(f.answers[p.label])}</textarea></div>`).join('')}<div class="acts">${account.ai ? `<button class="btn" ${off()}>${f.grade ? 'Grade it again' : 'Grade my answer'}</button>` : ''}${f.grade ? '' : `<button type="button" class="btn ${account.ai ? 'line' : ''}" data-a="self-grade">Check it myself</button>`}</div></form>${waiting('grade', 'Reading your answer…')}${problem('grade')}`;
 }
 function openFrq(q) {
   const parts = arr(q?.parts).filter((p) => p.task && arr(p.rubric).length).map((p, i) => ({ ...p, label: 'abcde'[i] }));
@@ -189,9 +198,9 @@ function openFrq(q) {
 /* ---------- Study guides ---------- */
 function guides() {
   const u = ui.guide;
-  if (!u) return `<div class="top"><div><h1 tabindex="-1">Study guides</h1><span class="sub">${esc(sub().name)}</span></div></div><section>${sub().units.map((x, i) => { const g = S.guides[`${S.subject}-${i + 1}`], n = arr(g?.checklist).length, d = arr(g?.done).length; return `<button class="unit" data-a="open-guide" data-u="${i + 1}"><strong>${i + 1}</strong><div><b>${esc(x[0])}</b>${bar(n ? (d / n) * 100 : 0)}</div><span>${n ? `${d} of ${n} done` : 'Not started'}</span><em>${x[1]} of exam</em></button>`; }).join('')}</section>`;
+  if (!u) return `<div class="top"><div><h1 tabindex="-1">Study guides</h1><span class="sub">${esc(sub().name)}</span></div></div>${unitTiles((n) => { const g = S.guides[`${S.subject}-${n}`], all = arr(g?.checklist).length, d = arr(g?.done).length; return [all ? (d / all) * 100 : 0, all ? `${d} of ${all} done` : '']; })}`;
   const g = S.guides[`${S.subject}-${u}`];
-  return `<div class="top"><div><h1 tabindex="-1">${esc(unitName(u))}</h1><span class="sub">Unit ${u}, ${sub().units[u - 1][1]} of the multiple-choice section</span></div><button class="btn line" data-a="all-guides">${icon('back', 20)}All units</button></div>${g ? `<div class="guide"><section class="box sun wide"><p class="big-p">${esc(g.summary)}</p></section><section class="box check"><h2>Can you do this?</h2><div>${arr(g.checklist).map((c, i) => `<label><input type="checkbox" data-check="${i}" ${arr(g.done).includes(i) ? 'checked' : ''}><span>${esc(c)}</span></label>`).join('')}</div></section><section class="box soft"><h2>Key terms</h2><dl>${arr(g.terms).map((t) => `<dt>${esc(t.term)}</dt><dd>${esc(t.definition)}</dd>`).join('')}</dl><div><button class="btn" data-a="terms-cards">Add these to my cards</button></div></section><section class="box pink"><h2>Common mistakes</h2><ul class="ans" style="list-style:disc;padding-left:20px;display:grid;gap:8px">${arr(g.mistakes).map((m) => `<li style="margin:0">${esc(m)}</li>`).join('')}</ul></section><section class="box dark"><h2>Try this</h2><p>${esc(g.practice)}</p><div class="acts"><button class="btn white" data-a="ask" data-q="${esc(`Walk me through this question: ${g.practice}`)}">Work through it</button><button class="btn white" data-a="quiz-ai" data-u="${u}" ${off()}>Quiz me on this unit</button></div></section></div><div><button class="link" data-a="guide-ai" ${off()}>Write a new version of this guide</button></div>` : `<section class="box soft" style="display:grid;gap:16px;justify-items:start"><h2>No guide for this unit yet</h2><p>Get the big idea, a checklist, key terms and the mistakes that cost points. It’s saved here once it’s written.</p><button class="btn" data-a="guide-ai" ${off()}>Write my guide</button></section>`}${waiting('guide', 'Writing your guide…')}${problem('guide')}`;
+  return `<div class="top"><div><h1 tabindex="-1">${esc(unitName(u))}</h1><span class="sub">Unit ${u}, ${sub().units[u - 1][1]} of the multiple-choice section</span></div><button class="btn line" data-a="all-guides">${icon('back', 20)}All units</button></div>${g ? `<div class="guide"><section class="box sun wide"><p class="big-p">${esc(g.summary)}</p></section><section class="box check"><h2>Can you do this?</h2><div>${arr(g.checklist).map((c, i) => `<label><input type="checkbox" data-check="${i}" ${arr(g.done).includes(i) ? 'checked' : ''}><span>${esc(c)}</span></label>`).join('')}</div></section><section class="box soft"><h2>Key terms</h2><dl>${arr(g.terms).map((t) => `<dt>${esc(t.term)}</dt><dd>${esc(t.definition)}</dd>`).join('')}</dl><div><button class="btn" data-a="terms-cards">Add these to my cards</button></div></section><section class="box pink"><h2>Common mistakes</h2><ul class="ans" style="list-style:disc;padding-left:20px;display:grid;gap:8px">${arr(g.mistakes).map((m) => `<li style="margin:0">${esc(m)}</li>`).join('')}</ul></section><section class="box dark"><h2>Try this</h2><p>${esc(g.practice)}</p><div class="acts">${account.ai ? `<button class="btn white" data-a="ask" data-q="${esc(`Walk me through this question: ${g.practice}`)}">Work through it</button>` : ''}${account.ai ? `<button class="btn white" data-a="quiz-ai" data-u="${u}" ${off()}>Quiz me on this unit</button>` : ''}</div></section></div>${account.ai ? `<div><button class="link" data-a="guide-ai" ${off()}>Write a new version of this guide</button></div>` : ''}` : `<section class="box soft" style="display:grid;gap:16px;justify-items:start"><h2>No guide for this unit yet</h2><p>Get the big idea, a checklist, key terms and the mistakes that cost points. It’s saved here once it’s written.</p>${needsAI(`<button class="btn" data-a="guide-ai" ${off()}>Write my guide</button>`, 'The tutor can write it')}</section>`}${waiting('guide', 'Writing your guide…')}${problem('guide')}`;
 }
 
 /* ---------- About and privacy ---------- */
@@ -226,9 +235,11 @@ function draw() {
   }
   if (!VIEWS[ui.view]) return;
   const k = S.subject, app = $('#app');
-  app.dataset.s = k ?? ''; app.style.setProperty('--c', sub()?.color ?? '#17191c'); app.style.setProperty('--s', sub()?.soft ?? '#f3f4f3');
+  app.dataset.s = k ?? ''; app.style.setProperty('--c', sub()?.color ?? '#17191c'); app.style.setProperty('--s', sub()?.soft ?? '#f3f4f3'); app.style.setProperty('--p', sub()?.pastel ?? '#dfe2e4');
   const keep = document.activeElement?.id, at = document.activeElement?.selectionStart;
-  $('#view').innerHTML = VIEWS[ui.view]();
+  const old = $('#view .toy'), html = VIEWS[ui.view]();
+  $('#view').innerHTML = html;
+  const toy = $('#view .toy'); if (toy) { if (old?.dataset.toy === toy.dataset.toy) toy.replaceWith(old); else mount(toy, sub().color); }
   if (keep && keep !== 'main') { const el = document.getElementById(keep); if (el && $('#view').contains(el)) { el.focus({ preventScroll: true }); try { el.setSelectionRange(at, at); } catch { /* not a text field */ } } }
   $('#nav').innerHTML = NAV.map(([v, t, i]) => `<a href="#${v}" ${v === ui.view ? 'aria-current="page"' : ''}>${icon(i, 23)}${t}</a>`).join('');
   $('.subj').innerHTML = k ? `${swatch(k)}<div><b>${sub().name}</b><span>Switch course</span></div>` : '<b>Choose a course</b>';
@@ -273,6 +284,7 @@ const ACTIONS = {
   reload: () => location.reload(),
   pick: () => pick(ui.view || 'home'),
   close: () => $('#picker').close(),
+  sound: () => { hush(!quiet.on); speaker(); },
   subject(b) {
     if (!ready) return toast('One moment. The page is still loading.');
     if (locked()) return join({ k: b.dataset.k, q: b.dataset.q || ui.drafts.hero });
@@ -292,8 +304,8 @@ const ACTIONS = {
   'chat-quiz': () => run('rail', 'quiz', { context: chatText(), count: 5 }, (r) => startQuiz(r.title || 'Your quiz', r.questions)),
   'chat-frq': () => run('rail', 'frq', { unit: chatNow().unit, context: chatText() }, openFrq),
   review: () => review(dueCards()), 'review-all': () => review(S.cards.filter((c) => c.subject === S.subject)),
-  'end-review': () => { ui.review = null; draw(); }, flip: () => { if (ui.review && !ui.review.flip) { ui.review.flip = true; selection = ''; draw(); } },
-  rate(b) { const r = ui.review, c = S.cards.find((x) => x.id === r.queue[0]), n = Number(b.dataset.r); rate(c, n); r.queue.shift(); if (n) r.done++; else r.queue.push(c.id); r.flip = false; studied(); save(); draw(); },
+  'end-review': () => { ui.review = null; draw(); }, flip: () => { if (ui.review && !ui.review.flip) { ui.review.flip = ui.review.turn = true; selection = ''; sound('flip'); draw(); ui.review.turn = false; } },
+  rate(b) { const r = ui.review, c = S.cards.find((x) => x.id === r.queue[0]), n = Number(b.dataset.r); rate(c, n); r.queue.shift(); if (n) r.done++; else r.queue.push(c.id); r.flip = false; studied(); save(); sound(r.queue.length ? 'tap' : 'done', n + 3); draw(); },
   mark() { const c = S.cards.find((x) => x.id === ui.review.queue[0]), t = selection.trim(); if (!t || !c.definition.includes(t)) return toast('Select some words in the definition first.'); c.marks.push(t); selection = ''; save(); draw(); },
   unmark() { S.cards.find((x) => x.id === ui.review.queue[0]).marks = []; save(); draw(); },
   'cards-ai': () => makeCards('cards', { unit: val('card-unit') }),
@@ -305,10 +317,10 @@ const ACTIONS = {
     const z = ui.quiz, q = z.qs[z.i]; if (z.pick !== null) return;
     z.pick = Number(b.dataset.i); const ok = q.opts[z.pick] === q.correct;
     record(S.subject, q.unit, ok); studied(); S.misses = S.misses.filter((m) => !(m.subject === S.subject && m.question === q.question));
-    if (ok) z.score++; else { z.missed.push(q); const { opts, ...rest } = q; S.misses.push({ ...rest, subject: S.subject }); S.misses = S.misses.slice(-60); }
+    sound(ok ? 'right' : 'wrong'); if (ok) z.score++; else { z.missed.push(q); const { opts, ...rest } = q; S.misses.push({ ...rest, subject: S.subject }); S.misses = S.misses.slice(-60); }
     save(); draw(); $('[data-a="next-q"]').focus({ preventScroll: innerWidth > 1100 });
   },
-  'next-q': () => { ui.quiz.i++; ui.quiz.pick = null; draw(); top0(); $('#view h1').focus({ preventScroll: true }); },
+  'next-q': () => { ui.quiz.i++; ui.quiz.pick = null; if (ui.quiz.i === ui.quiz.qs.length) sound('done'); draw(); top0(); $('#view h1').focus({ preventScroll: true }); },
   'end-quiz': () => { ui.quiz = null; ui.error = null; draw(); },
   explain() { const z = ui.quiz, q = z.qs[z.i]; ui.chat = null; go('tutor'); askTutor(`I was asked: “${q.question}” The answer is “${q.correct}”. ${q.opts[z.pick] === q.correct ? '' : `I chose “${q.opts[z.pick]}”. `}Explain why.`); toast('Your quiz is still open under Quizzes.'); },
   'missed-cards': () => makeCards('quiz', { count: Math.max(3, ui.quiz.missed.length), context: ui.quiz.missed.map((q) => `${q.question}\n${q.correct}. ${q.why}`).join('\n\n') }),
@@ -386,8 +398,11 @@ $('.hear').innerHTML = `${mark(132)}<span>${icon('sound', 18)}Change the colors<
   const seen = new IntersectionObserver((all) => { if (all.some((x) => x.isIntersecting)) { seen.disconnect(); play(big); } }, { threshold: 0.7 });
   seen.observe(big);
 }
-$('.hero .send').innerHTML = icon('up', 22, '#fff'); $('#etc').innerHTML = etc();
-$('#covers').innerHTML = Object.entries(SUBJECTS).map(([k, s]) => `<li style="background:${s.color}"><h2><button data-a="subject" data-k="${k}" data-q="">${s.name}</button></h2><button class="try" data-a="subject" data-k="${k}" data-q="${esc(s.ask)}">${s.ask}</button></li>`).join('');
+$('.hero .send').innerHTML = icon('up', 22, '#fff'); openBook($('#sample'));
+function speaker() { $$('[data-a="sound"]').forEach((b) => { b.innerHTML = icon(quiet.on ? 'mute' : 'sound', 24); b.setAttribute('aria-pressed', String(!quiet.on)); }); }
+speaker();
+$('#covers').innerHTML = Object.entries(SUBJECTS).map(([k, s]) => `<li style="--p:${s.pastel}">${toyHTML(k, TOY_LABELS[k])}<h2><button data-a="subject" data-k="${k}" data-q="">${s.name}</button></h2><button class="try" data-a="subject" data-k="${k}" data-q="${esc(s.ask)}">${s.ask}</button></li>`).join('');
+$$('#covers .toy').forEach((el) => mount(el, SUBJECTS[el.dataset.toy].color));
 $('#courses tbody').innerHTML = Object.entries(SUBJECTS).map(([k, s]) => {
   const most = s.units.reduce((a, u) => (Number(u[1].match(/(\d+)%/)[1]) > Number(a[1].match(/(\d+)%/)[1]) ? u : a));
   return `<tr><th scope="row"><div>${swatch(k)}<span>${s.name}</span></div></th><td data-l="Units">${s.units.length}</td><td data-l="Largest unit">${new Set(s.units.map((u) => u[1])).size === 1 ? `All equal, ${s.units[0][1]} each` : `${most[0]}, ${most[1]}`}</td><td data-l="2027 exam">${date(s.exam, { weekday: 'long', month: 'long', day: 'numeric' })}</td></tr>`;

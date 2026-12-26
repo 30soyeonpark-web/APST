@@ -5,27 +5,27 @@
 
 export const SUBJECTS = {
   bio: {
-    name: 'AP Biology', short: 'Biology', color: '#1c5f45', soft: '#e6f1eb', exam: '2027-05-03',
+    name: 'AP Biology', short: 'Biology', color: '#1c5f45', pastel: '#8fcdab', soft: '#e6f1eb', exam: '2027-05-03',
     blurb: 'From molecules to ecosystems.', ask: 'How do enzymes lower activation energy?',
     units: [['Chemistry of Life', '8–11%'], ['Cells', '10–13%'], ['Cellular Energetics', '12–16%'], ['Cell Communication and Cell Cycle', '10–15%'], ['Heredity', '8–11%'], ['Gene Expression and Regulation', '12–16%'], ['Natural Selection', '13–20%'], ['Ecology', '10–15%']],
   },
   chem: {
-    name: 'AP Chemistry', short: 'Chemistry', color: '#4a3580', soft: '#edeaf5', exam: '2027-05-06',
+    name: 'AP Chemistry', short: 'Chemistry', color: '#4a3580', pastel: '#b7a5e6', soft: '#edeaf5', exam: '2027-05-06',
     blurb: 'Matter, energy and the reactions that reshape them.', ask: 'Why is water polar?',
     units: [['Atomic Structure and Properties', '7–9%'], ['Compound Structure and Properties', '7–9%'], ['Properties of Substances and Mixtures', '18–22%'], ['Chemical Reactions', '7–9%'], ['Kinetics', '7–9%'], ['Thermochemistry', '7–9%'], ['Equilibrium', '7–9%'], ['Acids and Bases', '11–15%'], ['Thermodynamics and Electrochemistry', '7–9%']],
   },
   env: {
-    name: 'AP Environmental Science', short: 'Environmental', color: '#12566e', soft: '#e4eff3', exam: '2027-05-13',
+    name: 'AP Environmental Science', short: 'Environmental', color: '#12566e', pastel: '#8cc6e0', soft: '#e4eff3', exam: '2027-05-13',
     blurb: 'How natural systems work, and how we change them.', ask: 'What causes algal blooms?',
     units: [['The Living World: Ecosystems', '6–8%'], ['The Living World: Biodiversity', '6–8%'], ['Populations', '10–15%'], ['Earth Systems and Resources', '10–15%'], ['Land and Water Use', '10–15%'], ['Energy Resources and Consumption', '10–15%'], ['Atmospheric Pollution', '7–10%'], ['Aquatic and Terrestrial Pollution', '7–10%'], ['Global Change', '15–20%']],
   },
   psy: {
-    name: 'AP Psychology', short: 'Psychology', color: '#8a2f4d', soft: '#f6e9ed', exam: '2027-05-14',
+    name: 'AP Psychology', short: 'Psychology', color: '#8a2f4d', pastel: '#f0a6bc', soft: '#f6e9ed', exam: '2027-05-14',
     blurb: 'The science of mind, brain and behavior.', ask: 'What’s negative reinforcement?',
     units: [['Biological Bases of Behavior', '15–25%'], ['Cognition', '15–25%'], ['Development and Learning', '15–25%'], ['Social Psychology and Personality', '15–25%'], ['Mental and Physical Health', '15–25%']],
   },
   phy: {
-    name: 'AP Physics 1', short: 'Physics', color: '#8f4312', soft: '#f7ebe2', exam: '2027-05-05',
+    name: 'AP Physics 1', short: 'Physics', color: '#8f4312', pastel: '#f6bd90', soft: '#f7ebe2', exam: '2027-05-05',
     blurb: 'The rules of motion, forces and energy.', ask: 'Why do satellites stay up?',
     units: [['Kinematics', '10–15%'], ['Force and Translational Dynamics', '18–23%'], ['Work, Energy, and Power', '18–23%'], ['Linear Momentum', '10–15%'], ['Torque and Rotational Dynamics', '10–15%'], ['Energy and Momentum of Rotating Systems', '5–8%'], ['Oscillations', '5–8%'], ['Fluids', '10–15%']],
   },
