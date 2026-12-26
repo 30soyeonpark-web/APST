@@ -1,5 +1,6 @@
 import { SUBJECTS, QUIZ, FRQ } from './content.js';
-import { icon, logo, etc } from './art.js';
+import { icon, logo, mark, etc } from './art.js';
+import { play } from './chime.js';
 import { account, start, withProvider, logIn, signUp, sendReset, setPassword, logOut, deleteAccount } from './auth.js';
 import { ask } from './ai.js';
 import { S, save, wipe, uid, studied, streak, week, dayKey, daysTo, setSubject, addCards, gaps, rate, record, last } from './store.js';
@@ -375,6 +376,16 @@ $('#picker').addEventListener('close', () => { $('#picker-h').textContent = 'Cho
 /* ---------- Front page ---------- */
 const date = (iso, o) => new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', o);
 $$('[data-logo]').forEach((el) => { el.innerHTML = logo(); });
+$('.hear').innerHTML = `${mark(132)}<span>${icon('sound', 18)}Play sound</span>`;
+{ // The logo moves by itself, but only makes sound when someone clicks it on the front page.
+  const top = $('.nav [data-logo]'), big = $('.hear');
+  play(top);
+  top.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') play(top); });
+  top.addEventListener('click', () => play(top, true));
+  big.addEventListener('click', () => play(big, true));
+  const seen = new IntersectionObserver((all) => { if (all.some((x) => x.isIntersecting)) { seen.disconnect(); play(big); } }, { threshold: 0.7 });
+  seen.observe(big);
+}
 $('.hero .send').innerHTML = icon('up', 22, '#fff'); $('#etc').innerHTML = etc();
 $('#covers').innerHTML = Object.entries(SUBJECTS).map(([k, s]) => `<li style="background:${s.color}"><h2><button data-a="subject" data-k="${k}" data-q="">${s.name}</button></h2><button class="try" data-a="subject" data-k="${k}" data-q="${esc(s.ask)}">${s.ask}</button></li>`).join('');
 $('#courses tbody').innerHTML = Object.entries(SUBJECTS).map(([k, s]) => {
