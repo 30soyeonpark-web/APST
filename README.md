@@ -59,8 +59,8 @@ The spend limit in the Anthropic Console is the only hard stop. Always set it.
 
 - Units, exam dates, starter cards, quizzes and FRQs: `public/js/content.js`. Update the exam dates each autumn.
 - How the tutor writes and grades: `public/js/prompts.js`
-- Colors and layout: `public/style.css`. Course colors are in `content.js` and `mascots.js`.
-- Mascots: `public/js/mascots.js`
+- Colors and layout: `public/style.css`. Course colors are in `public/js/content.js`.
+- Logo and icons: `public/js/art.js` and `public/favicon.svg`
 - Privacy page: `privacy` in `public/js/app.js`
 
 Run `npm test` after a change.

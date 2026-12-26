@@ -1,8 +1,10 @@
 import { SUBJECTS, QUIZ, FRQ } from './content.js';
-import { mascot, badge, icon, logo, etc } from './mascots.js';
+import { icon, logo, etc } from './art.js';
 import { account, start, withProvider, logIn, signUp, sendReset, setPassword, logOut, deleteAccount } from './auth.js';
 import { ask } from './ai.js';
 import { S, save, wipe, uid, studied, streak, week, dayKey, daysTo, setSubject, addCards, gaps, rate, record, last } from './store.js';
+
+function swatch(k) { return `<i class="swatch" style="background:${SUBJECTS[k].color}"></i>`; }
 
 const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)];
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -79,7 +81,7 @@ function home() {
   const weak = tried.map((x) => ({ ...x, r: x.l.filter(Boolean).length })).filter((x) => x.r < x.l.length).sort((a, b) => a.r / a.l.length - b.r / b.l.length)[0];
   const head = due ? `${plural(due, 'card')} ready to review` : tried.length ? 'You’re caught up' : 'Start with a quick quiz';
   const exam = left > 1 ? `The ${sub().name} exam is in ${left} days.` : left === 1 ? `The ${sub().name} exam is tomorrow.` : left === 0 ? `The ${sub().name} exam is today.` : `Studying ${sub().name}.`;
-  return `<section class="today"><div><h1 tabindex="-1">${head}</h1><p>${exam}</p><div class="acts">${due ? '<button class="btn" data-a="review">Review cards</button>' : '<a class="btn" href="#quiz">Take a quiz</a>'}<a class="btn white" href="#tutor">Ask the tutor</a></div></div>${mascot(k, 190)}</section>
+  return `<section class="today"><div><h1 tabindex="-1">${head}</h1><p>${exam}</p><div class="acts">${due ? '<button class="btn" data-a="review">Review cards</button>' : '<a class="btn" href="#quiz">Take a quiz</a>'}<a class="btn white" href="#tutor">Ask the tutor</a></div></div></section>
   <div class="cols"><section><h2>Units</h2><p class="sub">Bars show how many of your last 10 answers in the unit were right.</p>${sub().units.map((u, i) => { const l = last(k, i + 1), r = l.filter(Boolean).length; return `<button class="unit" data-a="open-guide" data-u="${i + 1}"><strong>${i + 1}</strong><div><b>${esc(u[0])}</b>${bar(r * 10)}</div><span>${l.length ? `${r} of ${l.length} right` : 'Not started'}</span><em>${u[1]} of exam</em></button>`; }).join('')}<p class="fine" style="margin-top:12px">Exam weights are for the multiple-choice section, from the College Board.</p></section>
   <aside class="rc"><div class="box dark"><h2>Your streak</h2><p>${n ? (S.days.includes(dayKey()) ? 'Any card, quiz or question counts.' : 'Study today to keep it going.') : 'Answer one question to start a streak.'}</p><div class="huge"><strong>${n}</strong><span>${n === 1 ? 'day' : 'days'}</span></div><div class="days">${week().map((d) => `<div class="${d.on ? 'on' : ''}"><i>${d.on ? icon('ok', 15, '#fff') : ''}</i>${d.l}</div>`).join('')}</div></div>
   <div class="box pink">${weak ? `<h2>Weak spot</h2><p>You got ${weak.r} of your last ${weak.l.length} right in ${esc(unitName(weak.u))}.</p><button class="btn" data-a="quiz-ai" data-u="${weak.u}" ${off()}>Practice it</button>` : `<h2>Weak spots</h2><p>Take a quiz and the unit that needs the most work shows up here.</p><button class="btn" data-a="quiz-starter">Try the starter quiz</button>`}</div></aside></div>`;
@@ -92,7 +94,7 @@ function tutor() {
   const tries = { bio: ['How do enzymes lower activation energy?', 'Compare mitosis and meiosis', 'How does the lac operon work?'], chem: ['Why is water polar?', 'Find the pH of 0.025 M HNO₃', 'What does Kₑq tell me?'], env: ['What causes algal blooms?', 'Explain the nitrogen cycle', 'How does the rule of 70 work?'], psy: ['What’s negative reinforcement?', 'Compare classical and operant conditioning', 'How does an action potential fire?'], phy: ['Why do satellites stay up?', 'A 3 kg block slides down a 30° ramp. Find its acceleration', 'Graph velocity for a ball thrown up'] }[S.subject];
   return `<div class="top"><div><h1 tabindex="-1">${esc(c?.title || 'Ask the tutor')}</h1><span class="sub">${c?.unit && unitName(c.unit) ? `Unit ${c.unit}: ${esc(unitName(c.unit))}` : esc(sub().name)}</span></div>${c ? `<button class="btn line" data-a="new-chat">${icon('plus', 20)}New chat</button>` : ''}</div>
   ${account.ai ? '' : '<p class="notice"><b>The tutor is switched off.</b> The owner of this site still has to add an AI key. Flashcards, starter quizzes and starter FRQs work now.</p>'}
-  <div class="chat"><div class="thread">${c ? c.msgs.map((m) => (m.role === 'user' ? `<div class="ub">${esc(m.content)}</div>` : `<div class="arow">${badge(S.subject, 40)}${answer(m.a)}</div>`)).join('') : `<div class="hello">${badge(S.subject, 104)}<h2>What are you working on?</h2><div class="tries">${tries.map((t) => `<button data-a="ask" data-q="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>`}${c?.msgs.at(-1)?.role === 'user' && !ui.busy && ui.error?.place !== 'tutor' ? '<div><button class="btn line" data-a="resume">Get an answer</button></div>' : ''}${waiting('tutor', 'Working through it…')}${problem('tutor')}
+  <div class="chat"><div class="thread">${c ? c.msgs.map((m) => (m.role === 'user' ? `<div class="ub">${esc(m.content)}</div>` : `${answer(m.a)}`)).join('') : `<div class="hello"><h2>What are you working on?</h2><div class="tries">${tries.map((t) => `<button data-a="ask" data-q="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>`}${c?.msgs.at(-1)?.role === 'user' && !ui.busy && ui.error?.place !== 'tutor' ? '<div><button class="btn line" data-a="resume">Get an answer</button></div>' : ''}${waiting('tutor', 'Working through it…')}${problem('tutor')}
   <div class="composer"><form class="ask" data-f="tutor"><label class="vh" for="q">Your question</label><textarea id="q" rows="1" maxlength="3000" placeholder="${c ? 'Ask a follow-up' : `Ask about ${esc(sub().name)}`}">${esc(ui.drafts.q)}</textarea><button class="send" aria-label="Ask" ${off()}>${icon('up', 22, '#fff')}</button></form><p class="fine">AI can make mistakes. Check important facts with your teacher or textbook.</p></div></div>
   <aside class="rail">${done ? `<h2>Keep going</h2><div class="acts3"><button class="act v" data-a="chat-cards" ${off()}>${icon('cards', 26)}<div><b>Make flashcards</b><span>6 cards from this chat</span></div></button><button class="act y" data-a="chat-quiz" ${off()}>${icon('quiz', 26)}<div><b>Quiz me</b><span>5 questions on this chat</span></div></button><button class="act p" data-a="chat-frq" ${off()}>${icon('frq', 26)}<div><b>Try an FRQ</b><span>Graded point by point</span></div></button></div>${waiting('rail', 'Making it now…')}${problem('rail')}` : ''}${mine.length ? `<h2>Your chats</h2><div class="history">${mine.map((x) => `<div><button data-a="open-chat" data-id="${x.id}" ${x.id === ui.chat ? 'aria-current="true"' : ''}>${esc(x.title)}</button><button class="x" data-a="del-chat" data-id="${x.id}" aria-label="Delete ${esc(x.title)}">${icon('trash', 19)}</button></div>`).join('')}</div>` : ''}</aside></div>`;
 }
@@ -123,7 +125,7 @@ const marked = (c) => {
 function cards() {
   const r = ui.review;
   if (r) {
-    if (!r.queue.length) return `<section class="box done">${badge(S.subject, 96)}<h1 tabindex="-1">Review complete</h1><p class="big-p">You reviewed ${plural(r.done, 'card')}. Your streak is ${plural(streak(), 'day')}.</p><div class="acts"><button class="btn" data-a="end-review">Back to cards</button><a class="btn white" href="#quiz">Take a quiz</a></div></section>`;
+    if (!r.queue.length) return `<section class="box done"><h1 tabindex="-1">Review complete</h1><p class="big-p">You reviewed ${plural(r.done, 'card')}. Your streak is ${plural(streak(), 'day')}.</p><div class="acts"><button class="btn" data-a="end-review">Back to cards</button><a class="btn white" href="#quiz">Take a quiz</a></div></section>`;
     const c = S.cards.find((x) => x.id === r.queue[0]), g = gaps(c), when = (n) => (n ? plural(n, 'day') : 'this session');
     return `<div class="top"><div><h1 tabindex="-1">Review</h1><span class="sub">${plural(r.queue.length, 'card')} left</span></div><button class="btn line" data-a="end-review">End session</button></div>${bar((r.done / (r.done + r.queue.length)) * 100)}
     <section class="deck"><div class="sheet"><div class="face">${r.flip ? `<small>${esc(c.term)}</small><p class="def">${marked(c)}</p><div class="acts"><button class="link" data-a="mark">Highlight selected text</button>${c.marks.length ? '<button class="link" data-a="unmark">Clear highlights</button>' : ''}</div><div class="note"><label for="note">Your note</label><textarea id="note" rows="1" maxlength="500" placeholder="Add a memory trick or example">${esc(c.note)}</textarea></div>` : `<small>${esc(unitName(c.unit) || sub().name)}</small><p class="term">${esc(c.term)}</p>`}</div></div></section>
@@ -228,7 +230,7 @@ function draw() {
   $('#view').innerHTML = VIEWS[ui.view]();
   if (keep && keep !== 'main') { const el = document.getElementById(keep); if (el && $('#view').contains(el)) { el.focus({ preventScroll: true }); try { el.setSelectionRange(at, at); } catch { /* not a text field */ } } }
   $('#nav').innerHTML = NAV.map(([v, t, i]) => `<a href="#${v}" ${v === ui.view ? 'aria-current="page"' : ''}>${icon(i, 23)}${t}</a>`).join('');
-  $('.subj').innerHTML = k ? `${badge(k, 40)}<div><b>${sub().name}</b><span>Switch course</span></div>` : '<b>Choose a course</b>';
+  $('.subj').innerHTML = k ? `${swatch(k)}<div><b>${sub().name}</b><span>Switch course</span></div>` : '<b>Choose a course</b>';
   $('.acct').innerHTML = account.on ? (account.user ? `<a href="#account">${esc(account.user.email)}</a>` : '<a href="#login">Log in</a>') : '';
   const n = streak(); $('.stk').innerHTML = `<div><b>${n ? `${n} day streak` : 'No streak yet'}</b><span>${n ? (S.days.includes(dayKey()) ? 'Done for today' : 'One question keeps it alive') : 'Answer one question to start'}</span></div>`;
 }
@@ -373,15 +375,14 @@ $('#picker').addEventListener('close', () => { $('#picker-h').textContent = 'Cho
 /* ---------- Front page ---------- */
 const date = (iso, o) => new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', o);
 $$('[data-logo]').forEach((el) => { el.innerHTML = logo(); });
-$$('[data-m]').forEach((el) => { el.innerHTML = badge(el.dataset.m, el.dataset.w); });
 $('.hero .send').innerHTML = icon('up', 22, '#fff'); $('#etc').innerHTML = etc();
-$('#covers').innerHTML = Object.entries(SUBJECTS).map(([k, s]) => `<li style="background:${s.color}">${mascot(k, 200)}<h2><button data-a="subject" data-k="${k}" data-q="">${s.name}</button></h2><button class="try" data-a="subject" data-k="${k}" data-q="${esc(s.ask)}">${s.ask}</button></li>`).join('');
+$('#covers').innerHTML = Object.entries(SUBJECTS).map(([k, s]) => `<li style="background:${s.color}"><h2><button data-a="subject" data-k="${k}" data-q="">${s.name}</button></h2><button class="try" data-a="subject" data-k="${k}" data-q="${esc(s.ask)}">${s.ask}</button></li>`).join('');
 $('#courses tbody').innerHTML = Object.entries(SUBJECTS).map(([k, s]) => {
   const most = s.units.reduce((a, u) => (Number(u[1].match(/(\d+)%/)[1]) > Number(a[1].match(/(\d+)%/)[1]) ? u : a));
-  return `<tr><th scope="row"><div>${badge(k, 44)}<span>${s.name}</span></div></th><td data-l="Units">${s.units.length}</td><td data-l="Largest unit">${new Set(s.units.map((u) => u[1])).size === 1 ? `All equal, ${s.units[0][1]} each` : `${most[0]}, ${most[1]}`}</td><td data-l="2027 exam">${date(s.exam, { weekday: 'long', month: 'long', day: 'numeric' })}</td></tr>`;
+  return `<tr><th scope="row"><div>${swatch(k)}<span>${s.name}</span></div></th><td data-l="Units">${s.units.length}</td><td data-l="Largest unit">${new Set(s.units.map((u) => u[1])).size === 1 ? `All equal, ${s.units[0][1]} each` : `${most[0]}, ${most[1]}`}</td><td data-l="2027 exam">${date(s.exam, { weekday: 'long', month: 'long', day: 'numeric' })}</td></tr>`;
 }).join('');
-$('.picks').innerHTML = Object.entries(SUBJECTS).map(([k, s]) => `<button data-a="subject" data-k="${k}">${badge(k, 56)}<span><b>${s.name}</b>Exam ${date(s.exam, { month: 'long', day: 'numeric' })}</span></button>`).join('');
-$('#crew').innerHTML = Object.keys(SUBJECTS).map((k) => badge(k, 76)).join('');
+$('.picks').innerHTML = Object.entries(SUBJECTS).map(([k, s]) => `<button data-a="subject" data-k="${k}">${swatch(k)}<span><b>${s.name}</b>Exam ${date(s.exam, { month: 'long', day: 'numeric' })}</span></button>`).join('');
+$('#auth-list').innerHTML = Object.entries(SUBJECTS).map(([k, x]) => `<li>${swatch(k)}${x.name}</li>`).join('');
 
 // Called when someone logs in or out, or when newer work arrives from another device.
 function changed(why) {
