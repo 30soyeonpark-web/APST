@@ -3,92 +3,97 @@
 <head>
 <meta charset="utf-8">
 <title>APST science tutor</title>
-<meta name="claude:search" content="APST is an AI study site for five AP sciences: Biology, Chemistry, Environmental Science, Psychology and Physics 1. Students ask a tutor questions, review spaced-repetition flashcards, take graded quizzes, write free responses graded point by point, and follow unit study guides. Bold yellow design with five cartoon mascots.">
-<meta name="description" content="Ask anything about AP Biology, Chemistry, Environmental Science, Psychology or Physics 1. APST answers the way the exam is graded, then turns each answer into flashcards and quizzes.">
+<meta name="claude:search" content="APST is an AI study site for five AP sciences: Biology, Chemistry, Environmental Science, Psychology and Physics 1. Students ask a tutor questions, review spaced-repetition flashcards, take graded quizzes, write free responses graded point by point, and follow unit study guides. Textbook-style design with a white ground, serif headings and one animal emblem per course.">
+<meta name="description" content="Study for AP Biology, Chemistry, Environmental Science, Psychology or Physics 1. Ask a question, get an answer built around what earns points, then practice it with flashcards, quizzes and graded free responses.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#ffc928">
+<meta name="theme-color" content="#ffffff">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="preload" href="fonts/gabarito.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/source-sans-3-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/source-serif-4-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
 <div id="landing">
-  <header class="hero">
-    <nav class="nav" aria-label="Main">
-      <a href="#welcome" data-logo aria-label="APST home"></a>
-      <div class="links"><a href="#subjects">Subjects</a><a href="#how">How it works</a><a href="#what-is-ap">What is AP?</a><a href="#about">About</a></div>
-      <button class="btn" data-a="start">Start free</button>
-    </nav>
-    <div class="pitch">
-      <h1>Ask anything. <span>Master every AP science.</span></h1>
-      <p>A free AI tutor that answers the way the exam is graded, then turns each answer into flashcards and quizzes.</p>
-      <form class="ask big" data-f="hero">
-        <label class="vh" for="hero-q">Ask an AP science question</label>
-        <input id="hero-q" name="q" maxlength="1000" autocomplete="off" placeholder="Why does the ETC make more ATP than glycolysis?">
-        <button class="send" aria-label="Ask"></button>
-      </form>
-    </div>
-    <div class="pods" id="subjects"></div>
-  </header>
+  <nav class="nav" aria-label="Main">
+    <a href="#welcome" data-logo aria-label="APST home"></a>
+    <div class="links"><a href="#tour">How it works</a><a href="#courses">Courses</a><a href="#what-is-ap">What is AP?</a><a href="#about">About</a></div>
+    <div class="enter"><a class="login" href="#login">Log in</a><button class="btn" data-a="start"><span class="out">Start studying</span><span class="inn">Open my courses</span></button></div>
+  </nav>
 
   <main>
-    <section class="band answers" id="how">
+    <header class="hero">
+      <h1>Study AP science the way it’s scored</h1>
+      <div>
+        <p>Ask a question and get an answer built around the points a grader looks for. Then practice it until you know it.</p>
+        <form class="ask" data-f="hero">
+          <label class="vh" for="hero-q">Ask an AP science question</label>
+          <input id="hero-q" name="q" maxlength="1000" autocomplete="off" placeholder="Ask an AP science question">
+          <button class="send" aria-label="Ask"></button>
+        </form>
+      </div>
+    </header>
+    <ul id="covers" aria-label="Courses"></ul>
+
+    <section class="band tour" id="tour">
       <div class="lcol">
-        <h2>Answers shaped like the exam</h2>
-        <p class="big-p">Generic chatbots hand you paragraphs. APST gives you the points a grader looks for, in order, with a diagram when one helps.</p>
-        <dl>
-          <dt>Point by point</dt><dd>Short bullets you can revise from, plus step-by-step solutions for math.</dd>
-          <dt>Diagrams when they help</dt><dd>Processes, cycles, comparisons and graphs, drawn for the question you asked.</dd>
-          <dt>An AP Tip each time</dt><dd>How the idea shows up on the test, and how points get lost.</dd>
-        </dl>
-        <span class="deco" data-m="bio" data-w="210" data-mood="open"></span>
+        <h2>Answers you can study from</h2>
+        <p>Each answer leads with the main idea, then lists what earns credit. Calculations are worked line by line, and processes and graphs are drawn when a picture helps.</p>
+        <p>Every answer ends with an AP Tip: how the idea is tested, and how students lose the point.</p>
       </div>
-      <div class="panel">
-        <div class="ub">Why does the electron transport chain make more ATP than glycolysis?</div>
-        <div class="paper ans">
-          <p class="lead">Glycolysis cashes in a little energy. The electron transport chain cashes in all the electrons.</p>
-          <ul>
-            <li><b>Glycolysis nets 2 ATP</b> per glucose, made directly by substrate-level phosphorylation.</li>
-            <li><b>NADH and FADH₂ carry electrons</b> to the inner mitochondrial membrane, where their energy pumps H⁺ out of the matrix.</li>
-            <li><b>H⁺ flows back through ATP synthase</b>, making about 26–28 more ATP.</li>
-          </ul>
-          <div id="etc"></div>
-          <div class="tip"><b>AP Tip</b><span>Name the proton gradient. “It makes more energy” rarely earns the point; “the H⁺ gradient drives ATP synthase” does.</span></div>
-        </div>
-      </div>
+      <figure class="paper ans">
+        <figcaption>Why does the electron transport chain make more ATP than glycolysis?</figcaption>
+        <p class="lead">Glycolysis captures a little of glucose’s energy directly. The electron transport chain captures the energy carried by all the electrons.</p>
+        <ul>
+          <li><b>Glycolysis nets 2 ATP</b> per glucose, made by substrate-level phosphorylation.</li>
+          <li><b>NADH and FADH₂ carry electrons</b> to the inner mitochondrial membrane, where their energy pumps H⁺ out of the matrix.</li>
+          <li><b>H⁺ flows back through ATP synthase</b>, making about 26–28 more ATP.</li>
+        </ul>
+        <div id="etc"></div>
+        <div class="tip"><b>AP Tip</b><span>Name the proton gradient. “It makes more energy” rarely earns the point.</span></div>
+      </figure>
     </section>
 
-    <section class="band session">
-      <div class="shead"><h2>One question becomes a whole study session</h2><p class="big-p">Turn any answer into cards, a quiz or an FRQ with one tap, then come back tomorrow for what you missed.</p></div>
-      <div class="bento">
-        <article class="t-cards"><h3>Flashcards</h3><p>Cards come back just before you’d forget them. Highlight and add notes as you review.</p><div class="fan"><i></i><i></i><div><small>Term</small><strong>Active site</strong><span>The pocket on an enzyme where the <mark>substrate binds</mark>.</span></div></div></article>
-        <article class="t-quiz"><h3>Quizzes</h3><p>Multiple choice written for your topic and graded instantly, with the reason behind the answer.</p><div class="demo-q"><b>Which stage makes the most ATP?</b><span>Glycolysis</span><span>Krebs cycle</span><span class="good">Electron transport chain</span></div></article>
-        <article class="t-guide"><h3>Study guides</h3><p>Unit by unit, one step at a time.</p><ul class="ticks"><li class="on">Big idea and checklist</li><li class="on">Key terms</li><li>Common mistakes</li></ul></article>
-        <article class="t-frq"><h3>FRQ grading</h3><p>Write a free response and see where each point went.</p><div class="huge"><strong>3</strong><span>of 4 points</span></div><div class="chipline">Missing: link the gradient to ATP synthase.</div></article>
-        <article class="t-streak"><h3>Streaks</h3><p>Show up daily and keep the flame alive.</p><div class="huge"><span data-flame="70"></span><strong>12</strong><span>days</span></div></article>
+    <section class="band tools">
+      <h2>Turn one question into a full study session</h2>
+      <div class="four">
+        <article><h3>Flashcards</h3><p>Make a set from any answer. Cards you miss return sooner, and cards you know return later.</p><div class="ex"><b>Active site</b><span>The pocket on an enzyme where the <mark>substrate binds</mark>.</span></div></article>
+        <article><h3>Quizzes</h3><p>Multiple choice on the unit you pick, marked as you go, with the reasoning behind each answer.</p><div class="ex opts2"><span>Glycolysis</span><span>Krebs cycle</span><span class="good">Electron transport chain</span></div></article>
+        <article><h3>Free response</h3><p>Write an answer and see which rubric points you earned and what was missing.</p><div class="ex"><b class="n">3 of 4 points</b><span>Missing: link the gradient to ATP synthase.</span></div></article>
+        <article><h3>Unit guides</h3><p>The big idea, a checklist, key terms and common mistakes for every unit in the course.</p><div class="ex ticks"><span class="on">Describe enzyme structure</span><span class="on">Explain chemiosmosis</span><span>Compare respiration and fermentation</span></div></article>
       </div>
       <p class="fine">The examples on this page are samples.</p>
     </section>
 
-    <section class="band ap" id="what-is-ap">
-      <div class="aphead"><h2>What is AP?</h2><p class="big-p">Advanced Placement is a College Board program that lets high school students take college-level courses. Score well on the exam and many colleges give you credit or let you skip ahead.</p></div>
-      <ol class="scale"><li><strong>1</strong><span>No recommendation</span></li><li><strong>2</strong><span>Possibly qualified</span></li><li><strong>3</strong><span>Qualified</span></li><li><strong>4</strong><span>Well qualified</span></li><li><strong>5</strong><span>Extremely well qualified</span></li></ol>
-      <div class="facts"><div><h3>College-level courses</h3><p>Each follows a published Course and Exam Description that lists its units and skills.</p></div><div><h3>Exams each May</h3><p>One standardized exam per course, with multiple-choice and free-response questions.</p></div><div><h3>Credit from a 3 up</h3><p>Many colleges award credit or placement for a 3, 4 or 5. Each school sets its own rule.</p></div></div>
+    <section class="band" id="courses">
+      <h2>Five courses, unit by unit</h2>
+      <table><thead><tr><th scope="col">Course</th><th scope="col">Units</th><th scope="col">Largest unit</th><th scope="col">2027 exam</th></tr></thead><tbody></tbody></table>
+      <p class="fine">Units, multiple-choice weights and exam dates are from the College Board, checked December 26, 2026.</p>
     </section>
 
-    <section class="cta"><div><h2>Your 5 starts here</h2><p>Free to start, with all five sciences included. No sign-up.</p><button class="btn lg" data-a="start">Start studying free</button></div><div class="crew"><span data-m="chem" data-w="200"></span><span data-m="phy" data-w="230" data-mood="open"></span><span data-m="psy" data-w="200"></span></div></section>
+    <section class="band ap" id="what-is-ap">
+      <div><h2>What is AP?</h2><p>Advanced Placement is a College Board program that lets high school students take college-level courses. Each course ends with an exam in May.</p><p>Exams are scored from 1 to 5. Many colleges give credit or placement for a 3 or higher, and each school sets its own rule.</p></div>
+      <ol class="scale"><li><b>5</b>Extremely well qualified</li><li><b>4</b>Well qualified</li><li><b>3</b>Qualified</li><li><b>2</b>Possibly qualified</li><li><b>1</b>No recommendation</li></ol>
+    </section>
+
+    <section class="band cta"><div id="crew"></div><h2>Start with the unit you’re on</h2><button class="btn lg" data-a="start"><span class="out">Start studying</span><span class="inn">Open my courses</span></button></section>
   </main>
-  <footer class="foot"><span data-logo="#fff"></span><p>AP® and Advanced Placement® are trademarks registered by the College Board, which is not affiliated with, and does not endorse, this site.</p><div class="links"><a href="#about">About</a><a href="#privacy">Privacy</a></div></footer>
+  <footer class="foot"><span data-logo></span><p>AP® and Advanced Placement® are trademarks registered by the College Board, which is not affiliated with, and does not endorse, this site.</p><div class="links"><a href="#about">About</a><a href="#privacy">Privacy</a></div></footer>
+</div>
+
+<div id="auth" hidden>
+  <main><a href="#welcome" data-logo aria-label="APST front page"></a><div id="auth-form"></div></main>
+  <aside aria-hidden="true"><div><span data-m="bio" data-w="92"></span><span data-m="chem" data-w="92"></span><span data-m="env" data-w="92"></span><span data-m="psy" data-w="92"></span><span data-m="phy" data-w="92"></span></div><p>Five AP sciences. Your cards, scores and guides, saved to one account.</p></aside>
 </div>
 
 <div id="app" hidden>
-  <aside class="side"><a href="#welcome" data-logo="#fff" aria-label="APST front page"></a><button class="subj" data-a="pick"></button><nav id="nav" aria-label="Study tools"></nav><div class="grow"></div><div class="stk"></div><div class="sidelinks"><a href="#about">About</a><a href="#privacy">Privacy and data</a></div></aside>
+  <aside class="side"><a href="#welcome" data-logo aria-label="APST front page"></a><button class="subj" data-a="pick"></button><nav id="nav" aria-label="Study tools"></nav><div class="grow"></div><div class="stk"></div><div class="acct"></div><div class="sidelinks"><a href="#about">About</a><a href="#privacy">Privacy and data</a></div></aside>
   <main id="main" tabindex="-1"><div id="view"></div></main>
 </div>
 
-<dialog id="picker" aria-labelledby="picker-h"><h2 id="picker-h">What are you studying?</h2><p>You can switch any time.</p><div class="picks"></div><button class="btn line" data-a="close">Close</button></dialog>
+<dialog id="picker" aria-labelledby="picker-h"><h2 id="picker-h">Choose a course</h2><p>You can switch any time.</p><div class="picks"></div><button class="btn line" data-a="close">Close</button></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <noscript><p style="padding:20px">APST needs JavaScript to run.</p></noscript>
 <script type="module" src="js/app.js"></script>

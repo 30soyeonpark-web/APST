@@ -53,3 +53,29 @@ test('streaks and countdown use local dates', () => {
   assert.equal(streak(now, days), 3); assert.equal(streak(now, days.slice(1)), 2); assert.equal(streak(now, days.slice(2)), 0);
   assert.equal(daysTo('2027-05-03', new Date(2026, 11, 26)), 128);
 });
+
+const { authSettings, GET } = await import('../api/config.js');
+test('refuses a secret key in the public slot', () => {
+  const url = 'https://x.supabase.co', jwt = (role) => `a.${Buffer.from(JSON.stringify({ role })).toString('base64url')}.b`;
+  assert.equal(authSettings({}), null);
+  assert.deepEqual(authSettings({ SUPABASE_URL: `${url}/`, SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_1' }), { url, key: 'sb_publishable_1' });
+  assert.ok(authSettings({ SUPABASE_URL: url, SUPABASE_PUBLISHABLE_KEY: jwt('anon') }));
+  for (const key of ['', 'sb_secret_1', jwt('service_role')]) assert.throws(() => authSettings({ SUPABASE_URL: url, SUPABASE_PUBLISHABLE_KEY: key }));
+});
+test('the tutor needs a real log in once accounts are on, and counts by account', async () => {
+  const accounts = createServer((req, res) => { const t = req.headers.authorization; res.writeHead(t === 'Bearer down' ? 500 : /^Bearer u/.test(t) ? 200 : 401, { 'content-type': 'application/json' }); res.end(JSON.stringify({ id: t })); });
+  await new Promise((r) => accounts.listen(0, r));
+  process.env.SUPABASE_URL = `http://127.0.0.1:${accounts.address().port}`; process.env.SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_1';
+  try {
+    next = { body: msg('end_turn', '{}') };
+    const n = seen.length;
+    assert.equal((await call(ask, '7.7.7.7')).status, 401);
+    assert.equal((await call(ask, '7.7.7.7', { authorization: 'Bearer fake' })).status, 401);
+    assert.equal((await call(ask, '7.7.7.7', { authorization: 'Bearer down' })).status, 503);
+    assert.equal(seen.length, n);
+    for (let i = 0; i < 4; i++) assert.equal((await call(ask, '7.7.7.7', { authorization: 'Bearer u1' })).status, 200);
+    assert.equal((await call(ask, '8.8.8.8', { authorization: 'Bearer u1' })).status, 429);
+    assert.equal((await call(ask, '7.7.7.7', { authorization: 'Bearer u2' })).status, 200);
+    assert.equal((await GET().json()).auth.key, 'sb_publishable_1');
+  } finally { delete process.env.SUPABASE_URL; delete process.env.SUPABASE_PUBLISHABLE_KEY; accounts.close(); }
+});

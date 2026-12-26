@@ -1,6 +1,7 @@
 // Sends a task to the tutor. On your own site this calls /api/ai. In the Claude
 // preview there is no server, so the page asks Claude through the viewer's account.
 import { buildRequest } from './prompts.js';
+import { token } from './auth.js';
 
 export class AIError extends Error { constructor(code, message) { super(message); this.code = code; } }
 
@@ -22,7 +23,8 @@ export async function ask(task, data, signal) {
   }
   let res;
   try {
-    res = await fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ task, data }), signal });
+    const t = await token();
+    res = await fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(t && { Authorization: `Bearer ${t}` }) }, body: JSON.stringify({ task, data }), signal });
   } catch {
     if (signal?.aborted) throw new AIError('aborted', 'Stopped.');
     throw new AIError('offline', 'You seem to be offline. Your cards and starter quizzes still work.');

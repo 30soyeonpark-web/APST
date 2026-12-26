@@ -4,6 +4,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { POST } from './api/ai.js';
+import { GET } from './api/config.js';
 
 const root = join(import.meta.dirname, 'public');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.txt': 'text/plain' };
@@ -16,6 +17,7 @@ createServer(async (req, res) => {
     const r = await POST(new Request(`http://${req.headers.host}${path}`, { method: 'POST', headers: req.headers, body: Buffer.concat(chunks) }));
     res.writeHead(r.status, Object.fromEntries(r.headers)); res.end(await r.text()); return;
   }
+  if (path === '/api/config') { const r = GET(); res.writeHead(r.status, Object.fromEntries(r.headers)); res.end(await r.text()); return; }
   const file = normalize(join(root, path.endsWith('/') ? `${path}index.html` : path));
   try {
     if (!file.startsWith(root)) throw new Error('outside');

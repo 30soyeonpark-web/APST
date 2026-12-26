@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto';
 import Anthropic from '@anthropic-ai/sdk';
 import { buildRequest } from '../public/js/prompts.js';
+import { authSettings } from './config.js';
 
 const MODEL = process.env.APST_MODEL || 'claude-opus-5-6';
 const PER_PERSON = Number(process.env.DAILY_LIMIT_PER_PERSON) || 25;
@@ -28,11 +29,23 @@ async function bump(key) {
   return n;
 }
 
-async function overLimit(request) {
+// Returns the account id, null when accounts are switched off, or false when not logged in.
+async function student(request) {
+  const auth = authSettings();
+  if (!auth) return null;
+  const bearer = request.headers.get('authorization');
+  if (!bearer?.startsWith('Bearer ')) return false;
+  const r = await fetch(`${auth.url}/auth/v1/user`, { headers: { apikey: auth.key, Authorization: bearer }, signal: AbortSignal.timeout(8000) });
+  if (r.status === 401 || r.status === 403) return false;
+  if (!r.ok) throw new Error(`Accounts returned ${r.status}`);
+  return (await r.json()).id;
+}
+
+async function overLimit(request, id) {
   const day = new Date().toISOString().slice(0, 10);
   const ip = request.headers.get('x-real-ip') || request.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'unknown';
-  // Hashed with the date, so no address is stored and visits can't be linked across days.
-  const who = createHash('sha256').update(`${day}|${ip}|${process.env.ANTHROPIC_API_KEY}`).digest('hex').slice(0, 24);
+  // Hashed with the date, so no address or account id is stored and visits can't be linked across days.
+  const who = createHash('sha256').update(`${day}|${id ?? ip}|${process.env.ANTHROPIC_API_KEY}`).digest('hex').slice(0, 24);
   if (await bump(`p:${day}:${who}`) > PER_PERSON) return `You’ve used today’s ${PER_PERSON} tutor requests. They reset tomorrow. Flashcards and starter quizzes still work.`;
   if (await bump(`t:${day}`) > TOTAL) return 'The tutor has reached its limit for today. Flashcards and starter quizzes still work.';
   return null;
@@ -56,10 +69,12 @@ export async function POST(request) {
   }
 
   try {
-    const limited = await overLimit(request);
+    const id = await student(request);
+    if (id === false) return fail(401, 'signed_out', 'Log in again to use the tutor.');
+    const limited = await overLimit(request, id);
     if (limited) return fail(429, 'limit', limited);
   } catch (e) {
-    console.error('limit check failed', e.message);
+    console.error('account or limit check failed', e.message);
     return fail(503, 'busy', 'The tutor is having trouble right now. Try again in a minute.');
   }
 

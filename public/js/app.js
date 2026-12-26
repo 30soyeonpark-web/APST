@@ -1,5 +1,6 @@
 import { SUBJECTS, QUIZ, FRQ } from './content.js';
-import { mascot, icon, flame, logo, etc } from './mascots.js';
+import { mascot, badge, icon, logo, etc } from './mascots.js';
+import { account, start, withProvider, logIn, signUp, sendReset, setPassword, logOut, deleteAccount } from './auth.js';
 import { ask } from './ai.js';
 import { S, save, wipe, uid, studied, streak, week, dayKey, daysTo, setSubject, addCards, gaps, rate, record, last } from './store.js';
 
@@ -11,7 +12,8 @@ const sub = () => SUBJECTS[S.subject];
 const NAV = [['home', 'Home', 'home'], ['tutor', 'Tutor', 'chat'], ['cards', 'Cards', 'cards'], ['quiz', 'Quizzes', 'quiz'], ['frq', 'FRQs', 'frq'], ['guides', 'Guides', 'book']];
 
 // What is on screen right now. Nothing here needs to outlive the visit.
-const ui = { view: '', chat: null, review: null, quiz: null, frq: null, guide: null, busy: null, error: null, drafts: {}, search: '', pending: null };
+const ui = { view: '', chat: null, review: null, quiz: null, frq: null, guide: null, busy: null, error: null, drafts: {}, search: '', pending: null, form: {}, next: '' };
+let ready = false, broken = '';
 let selection = '';
 const top0 = () => scrollTo({ top: 0, behavior: 'instant' });
 
@@ -34,7 +36,7 @@ async function run(place, task, data, done) {
   draw();
 }
 const stop = () => { ui.busy?.ctrl.abort(); ui.busy = null; };
-const waiting = (place, text) => ui.busy?.place === place ? `<div class="wait" role="status">${mascot(S.subject, 72, 'open')}<div>${text}<br><button class="link" data-a="stop">Stop</button></div></div>` : '';
+const waiting = (place, text) => ui.busy?.place === place ? `<div class="wait" role="status"><i class="spin"></i><div>${text}<button class="link" data-a="stop">Stop</button></div></div>` : '';
 const problem = (place) => ui.error?.place === place ? `<div class="err" role="alert"><span>${esc(ui.error.message)}</span><button class="btn" data-a="retry">Try again</button></div>` : '';
 const off = () => (ui.busy ? 'disabled' : '');
 
@@ -61,9 +63,9 @@ function diagram(d) {
     const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(0, ...ys), y1 = Math.max(...ys, y0 + 1e-9);
     const X = (v) => 44 + ((v - x0) / (x1 - x0 || 1)) * 292, Y = (v) => 186 - ((v - y0) / (y1 - y0 || 1)) * 164;
     const tick = (v) => esc(Number(v.toPrecision(3)));
-    const ink = ['#5437cf', '#c2410c', '#157a47'];
+    const ink = ['#1c5f45', '#8f4312', '#4a3580'];
     const curves = lines.map((s, i) => `<polyline fill="none" stroke="${ink[i]}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" points="${s.pts.map((p) => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' ')}"/>${lines.length > 1 ? `<rect x="44" y="${238 + i * 22}" width="13" height="13" rx="4" fill="${ink[i]}"/><text x="64" y="${249 + i * 22}">${esc(String(s.name).slice(0, 38))}</text>` : ''}`).join('');
-    body = `<svg viewBox="0 0 350 ${232 + (lines.length > 1 ? lines.length * 22 + 4 : 0)}" role="img" aria-label="${esc(`Graph of ${d.yLabel} against ${d.xLabel}`)}" font-size="14" font-weight="600" fill="#1d1a3a"><rect x="44" y="12" width="302" height="174" rx="6" fill="#fff"/><path d="M44 12V186H346" fill="none" stroke="#1d1a3a" stroke-width="2"/>${curves}<text x="39" y="188" text-anchor="end">${tick(y0)}</text><text x="39" y="26" text-anchor="end">${tick(y1)}</text><text x="44" y="203">${tick(x0)}</text><text x="336" y="203" text-anchor="middle">${tick(x1)}</text><text x="195" y="222" text-anchor="middle">${esc(d.xLabel)}</text><text transform="translate(13 99) rotate(-90)" text-anchor="middle">${esc(d.yLabel)}</text></svg>`;
+    body = `<svg viewBox="0 0 350 ${232 + (lines.length > 1 ? lines.length * 22 + 4 : 0)}" role="img" aria-label="${esc(`Graph of ${d.yLabel} against ${d.xLabel}`)}" font-size="14" font-weight="600" fill="#17191c"><rect x="44" y="12" width="302" height="174" rx="6" fill="#fff"/><path d="M44 12V186H346" fill="none" stroke="#17191c" stroke-width="2"/>${curves}<text x="39" y="188" text-anchor="end">${tick(y0)}</text><text x="39" y="26" text-anchor="end">${tick(y1)}</text><text x="44" y="203">${tick(x0)}</text><text x="336" y="203" text-anchor="middle">${tick(x1)}</text><text x="195" y="222" text-anchor="middle">${esc(d.xLabel)}</text><text transform="translate(13 99) rotate(-90)" text-anchor="middle">${esc(d.yLabel)}</text></svg>`;
   }
   return body && `<div class="dia">${d.title ? `<h4>${esc(d.title)}</h4>` : ''}${body}</div>`;
 }
@@ -75,11 +77,11 @@ function home() {
   const due = dueCards().length, k = S.subject, left = daysTo(sub().exam), n = streak();
   const tried = sub().units.map((u, i) => ({ u: i + 1, l: last(k, i + 1) })).filter((x) => x.l.length);
   const weak = tried.map((x) => ({ ...x, r: x.l.filter(Boolean).length })).filter((x) => x.r < x.l.length).sort((a, b) => a.r / a.l.length - b.r / b.l.length)[0];
-  const head = due ? `${plural(due, 'card')} ready to review` : tried.length ? 'You’re caught up. Ask something new' : 'Start with a quick quiz';
-  const exam = left > 1 ? `The ${sub().name} exam is in ${left} days.` : left === 1 ? `The ${sub().name} exam is tomorrow.` : left === 0 ? `The ${sub().name} exam is today. Good luck!` : `Studying ${sub().name}.`;
-  return `<section class="today"><div><h1 tabindex="-1">${head}</h1><p>${exam}</p><div class="acts">${due ? '<button class="btn" data-a="review">Review cards</button>' : '<a class="btn" href="#quiz">Take a quiz</a>'}<a class="btn white" href="#tutor">Ask the tutor</a></div></div>${mascot(k, 220, 'open')}</section>
+  const head = due ? `${plural(due, 'card')} ready to review` : tried.length ? 'You’re caught up' : 'Start with a quick quiz';
+  const exam = left > 1 ? `The ${sub().name} exam is in ${left} days.` : left === 1 ? `The ${sub().name} exam is tomorrow.` : left === 0 ? `The ${sub().name} exam is today.` : `Studying ${sub().name}.`;
+  return `<section class="today"><div><h1 tabindex="-1">${head}</h1><p>${exam}</p><div class="acts">${due ? '<button class="btn" data-a="review">Review cards</button>' : '<a class="btn" href="#quiz">Take a quiz</a>'}<a class="btn white" href="#tutor">Ask the tutor</a></div></div>${mascot(k, 190)}</section>
   <div class="cols"><section><h2>Units</h2><p class="sub">Bars show how many of your last 10 answers in the unit were right.</p>${sub().units.map((u, i) => { const l = last(k, i + 1), r = l.filter(Boolean).length; return `<button class="unit" data-a="open-guide" data-u="${i + 1}"><strong>${i + 1}</strong><div><b>${esc(u[0])}</b>${bar(r * 10)}</div><span>${l.length ? `${r} of ${l.length} right` : 'Not started'}</span><em>${u[1]} of exam</em></button>`; }).join('')}<p class="fine" style="margin-top:12px">Exam weights are for the multiple-choice section, from the College Board.</p></section>
-  <aside class="rc"><div class="box dark"><h2>Your streak</h2><p>${n ? (S.days.includes(dayKey()) ? 'Any card, quiz or question counts.' : 'Study today to keep it going.') : 'Answer one question to light it.'}</p><div class="huge">${flame(56)}<strong>${n}</strong><span>${n === 1 ? 'day' : 'days'}</span></div><div class="days">${week().map((d) => `<div class="${d.on ? 'on' : ''}"><i>${d.on ? icon('ok', 16, '#fff') : ''}</i>${d.l}</div>`).join('')}</div></div>
+  <aside class="rc"><div class="box dark"><h2>Your streak</h2><p>${n ? (S.days.includes(dayKey()) ? 'Any card, quiz or question counts.' : 'Study today to keep it going.') : 'Answer one question to start a streak.'}</p><div class="huge"><strong>${n}</strong><span>${n === 1 ? 'day' : 'days'}</span></div><div class="days">${week().map((d) => `<div class="${d.on ? 'on' : ''}"><i>${d.on ? icon('ok', 15, '#fff') : ''}</i>${d.l}</div>`).join('')}</div></div>
   <div class="box pink">${weak ? `<h2>Weak spot</h2><p>You got ${weak.r} of your last ${weak.l.length} right in ${esc(unitName(weak.u))}.</p><button class="btn" data-a="quiz-ai" data-u="${weak.u}" ${off()}>Practice it</button>` : `<h2>Weak spots</h2><p>Take a quiz and the unit that needs the most work shows up here.</p><button class="btn" data-a="quiz-starter">Try the starter quiz</button>`}</div></aside></div>`;
 }
 
@@ -89,8 +91,9 @@ function tutor() {
   const c = chatNow(), done = c?.msgs.some((m) => m.a), mine = S.chats.filter((x) => x.subject === S.subject);
   const tries = { bio: ['How do enzymes lower activation energy?', 'Compare mitosis and meiosis', 'How does the lac operon work?'], chem: ['Why is water polar?', 'Find the pH of 0.025 M HNO₃', 'What does Kₑq tell me?'], env: ['What causes algal blooms?', 'Explain the nitrogen cycle', 'How does the rule of 70 work?'], psy: ['What’s negative reinforcement?', 'Compare classical and operant conditioning', 'How does an action potential fire?'], phy: ['Why do satellites stay up?', 'A 3 kg block slides down a 30° ramp. Find its acceleration', 'Graph velocity for a ball thrown up'] }[S.subject];
   return `<div class="top"><div><h1 tabindex="-1">${esc(c?.title || 'Ask the tutor')}</h1><span class="sub">${c?.unit && unitName(c.unit) ? `Unit ${c.unit}: ${esc(unitName(c.unit))}` : esc(sub().name)}</span></div>${c ? `<button class="btn line" data-a="new-chat">${icon('plus', 20)}New chat</button>` : ''}</div>
-  <div class="chat"><div class="thread">${c ? c.msgs.map((m) => (m.role === 'user' ? `<div class="ub">${esc(m.content)}</div>` : `<div class="arow">${mascot(S.subject, 64, 'open')}${answer(m.a)}</div>`)).join('') : `<div class="hello">${mascot(S.subject, 190, 'open')}<h2>What are you stuck on?</h2><div class="tries">${tries.map((t) => `<button data-a="ask" data-q="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>`}${c?.msgs.at(-1)?.role === 'user' && !ui.busy && ui.error?.place !== 'tutor' ? '<div><button class="btn line" data-a="resume">Get an answer</button></div>' : ''}${waiting('tutor', 'Working through it…')}${problem('tutor')}
-  <div class="composer"><form class="ask" data-f="tutor"><label class="vh" for="q">Your question</label><textarea id="q" rows="1" maxlength="3000" placeholder="${c ? 'Ask a follow-up' : `Ask about ${esc(sub().name)}`}">${esc(ui.drafts.q)}</textarea><button class="send" aria-label="Ask" ${off()}>${icon('up', 24, '#ffc928')}</button></form><p class="fine">AI can make mistakes. Check important facts with your teacher or textbook.</p></div></div>
+  ${account.ai ? '' : '<p class="notice"><b>The tutor is switched off.</b> The owner of this site still has to add an AI key. Flashcards, starter quizzes and starter FRQs work now.</p>'}
+  <div class="chat"><div class="thread">${c ? c.msgs.map((m) => (m.role === 'user' ? `<div class="ub">${esc(m.content)}</div>` : `<div class="arow">${badge(S.subject, 40)}${answer(m.a)}</div>`)).join('') : `<div class="hello">${badge(S.subject, 104)}<h2>What are you working on?</h2><div class="tries">${tries.map((t) => `<button data-a="ask" data-q="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>`}${c?.msgs.at(-1)?.role === 'user' && !ui.busy && ui.error?.place !== 'tutor' ? '<div><button class="btn line" data-a="resume">Get an answer</button></div>' : ''}${waiting('tutor', 'Working through it…')}${problem('tutor')}
+  <div class="composer"><form class="ask" data-f="tutor"><label class="vh" for="q">Your question</label><textarea id="q" rows="1" maxlength="3000" placeholder="${c ? 'Ask a follow-up' : `Ask about ${esc(sub().name)}`}">${esc(ui.drafts.q)}</textarea><button class="send" aria-label="Ask" ${off()}>${icon('up', 22, '#fff')}</button></form><p class="fine">AI can make mistakes. Check important facts with your teacher or textbook.</p></div></div>
   <aside class="rail">${done ? `<h2>Keep going</h2><div class="acts3"><button class="act v" data-a="chat-cards" ${off()}>${icon('cards', 26)}<div><b>Make flashcards</b><span>6 cards from this chat</span></div></button><button class="act y" data-a="chat-quiz" ${off()}>${icon('quiz', 26)}<div><b>Quiz me</b><span>5 questions on this chat</span></div></button><button class="act p" data-a="chat-frq" ${off()}>${icon('frq', 26)}<div><b>Try an FRQ</b><span>Graded point by point</span></div></button></div>${waiting('rail', 'Making it now…')}${problem('rail')}` : ''}${mine.length ? `<h2>Your chats</h2><div class="history">${mine.map((x) => `<div><button data-a="open-chat" data-id="${x.id}" ${x.id === ui.chat ? 'aria-current="true"' : ''}>${esc(x.title)}</button><button class="x" data-a="del-chat" data-id="${x.id}" aria-label="Delete ${esc(x.title)}">${icon('trash', 19)}</button></div>`).join('')}</div>` : ''}</aside></div>`;
 }
 function askTutor(q) {
@@ -120,10 +123,10 @@ const marked = (c) => {
 function cards() {
   const r = ui.review;
   if (r) {
-    if (!r.queue.length) return `<section class="box sun" style="margin:auto;text-align:center;display:grid;gap:16px;justify-items:center">${mascot(S.subject, 200, 'open')}<h1 tabindex="-1">That’s the deck done</h1><p class="big-p">You reviewed ${plural(r.done, 'card')}. Your streak is ${plural(streak(), 'day')}.</p><div class="acts"><button class="btn" data-a="end-review">Back to cards</button><a class="btn white" href="#quiz">Take a quiz</a></div></section>`;
+    if (!r.queue.length) return `<section class="box done">${badge(S.subject, 96)}<h1 tabindex="-1">Review complete</h1><p class="big-p">You reviewed ${plural(r.done, 'card')}. Your streak is ${plural(streak(), 'day')}.</p><div class="acts"><button class="btn" data-a="end-review">Back to cards</button><a class="btn white" href="#quiz">Take a quiz</a></div></section>`;
     const c = S.cards.find((x) => x.id === r.queue[0]), g = gaps(c), when = (n) => (n ? plural(n, 'day') : 'this session');
     return `<div class="top"><div><h1 tabindex="-1">Review</h1><span class="sub">${plural(r.queue.length, 'card')} left</span></div><button class="btn line" data-a="end-review">End session</button></div>${bar((r.done / (r.done + r.queue.length)) * 100)}
-    <section class="deck"><div class="sheet"><div class="face">${r.flip ? `<small>${esc(c.term)}</small><p class="def">${marked(c)}</p><div class="acts"><button class="link" data-a="mark">Highlight selected text</button>${c.marks.length ? '<button class="link" data-a="unmark">Clear highlights</button>' : ''}</div><div class="note"><label for="note">Your note</label><textarea id="note" rows="1" maxlength="500" placeholder="Add a memory trick or example">${esc(c.note)}</textarea></div>` : `<small>${esc(unitName(c.unit) || sub().name)}</small><p class="term">${esc(c.term)}</p>`}</div></div>${r.flip ? '' : mascot(S.subject, 150)}</section>
+    <section class="deck"><div class="sheet"><div class="face">${r.flip ? `<small>${esc(c.term)}</small><p class="def">${marked(c)}</p><div class="acts"><button class="link" data-a="mark">Highlight selected text</button>${c.marks.length ? '<button class="link" data-a="unmark">Clear highlights</button>' : ''}</div><div class="note"><label for="note">Your note</label><textarea id="note" rows="1" maxlength="500" placeholder="Add a memory trick or example">${esc(c.note)}</textarea></div>` : `<small>${esc(unitName(c.unit) || sub().name)}</small><p class="term">${esc(c.term)}</p>`}</div></div></section>
     ${r.flip ? `<div class="rate" role="group" aria-label="How well did you know it?">${['Again', 'Hard', 'Good', 'Easy'].map((t, i) => `<button data-a="rate" data-r="${i}"><b>${t}</b><span>${when(g[i])}</span></button>`).join('')}</div>` : '<button class="btn lg" data-a="flip">Show answer</button>'}`;
   }
   const mine = S.cards.filter((c) => c.subject === S.subject), due = dueCards().length;
@@ -151,26 +154,26 @@ function quiz() {
   if (!z) {
     const m = myMisses().length;
     return `<div class="top"><div><h1 tabindex="-1">Quizzes</h1><span class="sub">${esc(sub().name)}</span></div></div><div class="two"><section class="box soft"><h2>Make me a quiz</h2><div class="form">${unitSelect('quiz-unit')}<label for="quiz-n">Length<select id="quiz-n"><option value="5">5 questions</option><option value="10">10 questions</option></select></label></div><button class="btn" data-a="quiz-ai" ${off()}>Write my quiz</button>${waiting('quiz', 'Writing your questions…')}${problem('quiz')}</section>
-    <section class="box sun"><h2>Starter quiz</h2><p>Five ready-made questions from across the course. A good first check.</p>${mascot(S.subject, 130)}<button class="btn" data-a="quiz-starter">Start</button></section>${m ? `<section class="box pink"><h2>${plural(m, 'question')} to retry</h2><p>These are the ones you’ve missed. Get one right and it leaves this list.</p><button class="btn" data-a="quiz-missed">Retry them</button></section>` : ''}</div>`;
+    <section class="box sun"><h2>Starter quiz</h2><p>Five ready-made questions from across the course. A good first check.</p><button class="btn" data-a="quiz-starter">Start</button></section>${m ? `<section class="box pink"><h2>${plural(m, 'question')} to retry</h2><p>These are the ones you’ve missed. Get one right and it leaves this list.</p><button class="btn" data-a="quiz-missed">Retry them</button></section>` : ''}</div>`;
   }
   if (z.i >= z.qs.length) {
     const all = z.score === z.qs.length;
-    return `<div class="qwrap"><section><h1 tabindex="-1">${z.score} of ${z.qs.length} right</h1><p class="big-p" style="margin:12px 0 24px">${all ? 'A clean sweep. Try a harder unit next.' : 'The ones you missed are saved for a retry.'}</p>${z.missed.length ? `<ul class="pts">${z.missed.map((q) => `<li>${icon('no', 26, '#a82550')}<div><b>${esc(q.question)}</b><br>${esc(q.correct)}. ${esc(q.why)}</div></li>`).join('')}</ul>` : ''}</section><aside class="box sun form">${mascot(S.subject, 170, all ? 'open' : 'smile')}${z.missed.length ? `<button class="btn" data-a="missed-cards" ${off()}>Make cards from these</button>` : ''}<button class="btn white" data-a="end-quiz">Take another quiz</button>${waiting('quiz', 'Writing your cards…')}${problem('quiz')}</aside></div>`;
+    return `<div class="qwrap"><section><h1 tabindex="-1">${z.score} of ${z.qs.length} right</h1><p class="big-p" style="margin:12px 0 24px">${all ? 'Every answer correct. Try another unit next.' : 'The ones you missed are saved for a retry.'}</p>${z.missed.length ? `<ul class="pts">${z.missed.map((q) => `<li>${icon('no', 26, '#a3243b')}<div><b>${esc(q.question)}</b><br>${esc(q.correct)}. ${esc(q.why)}</div></li>`).join('')}</ul>` : ''}</section><aside class="box sun form"><h2>What next?</h2>${z.missed.length ? `<button class="btn" data-a="missed-cards" ${off()}>Make cards from these</button>` : ''}<button class="btn white" data-a="end-quiz">Take another quiz</button>${waiting('quiz', 'Writing your cards…')}${problem('quiz')}</aside></div>`;
   }
   const q = z.qs[z.i], picked = z.pick !== null, right = q.opts[z.pick] === q.correct, L = 'ABCD';
   return `<div class="top"><div><h2>${esc(z.title)}</h2><span class="sub">Question ${z.i + 1} of ${z.qs.length}</span></div><button class="btn line" data-a="end-quiz">Exit quiz</button></div>${bar(((z.i + picked) / z.qs.length) * 100)}
-  <div class="qwrap"><section><h1 tabindex="-1">${esc(q.question)}</h1><div class="opts">${q.opts.map((o, i) => picked ? `<div class="opt ${o === q.correct ? 'good' : i === z.pick ? 'bad' : ''}"><strong>${L[i]}</strong><span>${esc(o)}</span>${o === q.correct ? icon('ok', 26, '#14663c') + '<span class="vh">Correct answer</span>' : i === z.pick ? icon('no', 26, '#a82550') + '<span class="vh">Your answer</span>' : ''}</div>` : `<button class="opt" data-a="pick-opt" data-i="${i}"><strong>${L[i]}</strong><span>${esc(o)}</span></button>`).join('')}</div></section>
-  <aside class="fb ${picked ? `box ${right ? 'soft' : 'pink'}` : 'hint'}" aria-live="polite">${mascot(S.subject, 130, picked ? (right ? 'open' : 'hmm') : 'smile')}${picked ? `<h2>${right ? 'That’s right' : `Not quite. The answer is ${L[q.opts.indexOf(q.correct)]}.`}</h2><p>${esc(q.why)}</p><div class="acts"><button class="btn" data-a="next-q">${z.i + 1 < z.qs.length ? 'Next question' : 'See my score'}</button><button class="btn white" data-a="explain">Explain more</button></div>` : '<p>Pick an answer. You’ll see why it’s right or wrong straight away.</p>'}</aside></div>`;
+  <div class="qwrap"><section><h1 tabindex="-1">${esc(q.question)}</h1><div class="opts">${q.opts.map((o, i) => picked ? `<div class="opt ${o === q.correct ? 'good' : i === z.pick ? 'bad' : ''}"><strong>${L[i]}</strong><span>${esc(o)}</span>${o === q.correct ? icon('ok', 26, '#17683f') + '<span class="vh">Correct answer</span>' : i === z.pick ? icon('no', 26, '#a3243b') + '<span class="vh">Your answer</span>' : ''}</div>` : `<button class="opt" data-a="pick-opt" data-i="${i}"><strong>${L[i]}</strong><span>${esc(o)}</span></button>`).join('')}</div></section>
+  <aside class="fb ${picked ? `box ${right ? 'soft' : 'pink'}` : 'hint'}" aria-live="polite">${picked ? `<h2>${right ? 'Correct' : `Incorrect. The answer is ${L[q.opts.indexOf(q.correct)]}.`}</h2><p>${esc(q.why)}</p><div class="acts"><button class="btn" data-a="next-q">${z.i + 1 < z.qs.length ? 'Next question' : 'See my score'}</button><button class="btn white" data-a="explain">Explain more</button></div>` : '<p>Pick an answer. You’ll see why it’s right or wrong straight away.</p>'}</aside></div>`;
 }
 
 /* ---------- FRQs ---------- */
 function frq() {
   const f = ui.frq;
-  if (!f) return `<div class="top"><div><h1 tabindex="-1">Free-response practice</h1><span class="sub">${esc(sub().name)}</span></div></div><div class="two"><section class="box soft"><h2>Write me an FRQ</h2><p>A new question with a realistic scenario and a point-by-point rubric.</p><div class="form">${unitSelect('frq-unit')}</div><button class="btn" data-a="frq-ai" ${off()}>Write my question</button>${waiting('frq', 'Writing your question…')}${problem('frq')}</section><section class="box sun"><h2>Starter FRQ</h2><p>${esc(FRQ[S.subject].title)}. Four points, about ten minutes.</p>${mascot(S.subject, 130)}<button class="btn" data-a="frq-starter">Start</button></section></div>`;
+  if (!f) return `<div class="top"><div><h1 tabindex="-1">Free-response practice</h1><span class="sub">${esc(sub().name)}</span></div></div><div class="two"><section class="box soft"><h2>Write me an FRQ</h2><p>A new question with a realistic scenario and a point-by-point rubric.</p><div class="form">${unitSelect('frq-unit')}</div><button class="btn" data-a="frq-ai" ${off()}>Write my question</button>${waiting('frq', 'Writing your question…')}${problem('frq')}</section><section class="box sun"><h2>Starter FRQ</h2><p>${esc(FRQ[S.subject].title)}. Four points, about ten minutes.</p><button class="btn" data-a="frq-starter">Start</button></section></div>`;
   const q = f.q, lines = q.parts.flatMap((p) => p.rubric.map((r) => ({ part: p.label, criterion: r }))), pts = f.grade?.points ?? (f.self ? lines.map((l, i) => ({ ...l, earned: f.self[i] })) : null);
   const got = pts?.filter((p) => p.earned).length;
   return `<div class="top"><div><h1 tabindex="-1">${esc(q.title)}</h1><span class="sub">${unitName(q.unit) ? `Unit ${q.unit}: ${esc(unitName(q.unit))}, ` : ''}${plural(lines.length, 'point')}</span></div><button class="btn line" data-a="end-frq">Exit</button></div>
-  ${pts ? `<section class="box ${got === pts.length ? 'soft' : 'sun'}"><div class="huge" style="margin:0"><strong>${got}</strong><span>of ${plural(pts.length, 'point')}</span></div>${f.grade ? `<p class="big-p" style="margin-top:14px">${esc(f.grade.summary)}</p>` : '<p style="margin-top:14px">Compare your answer with each line and tick the points you earned.</p>'}</section><ul class="pts">${pts.map((p, i) => `<li class="${p.earned ? 'on' : ''}">${f.grade ? (p.earned ? icon('ok', 28, '#14663c') : icon('no', 28, '#a82550')) : `<input type="checkbox" id="self-${i}" data-self="${i}" ${p.earned ? 'checked' : ''}>`}<div><label for="self-${i}"><b>Part ${esc(p.part)}. ${esc(p.criterion)}</b></label>${p.comment ? `<br>${esc(p.comment)}` : ''}</div></li>`).join('')}</ul>` : ''}
+  ${pts ? `<section class="box ${got === pts.length ? 'soft' : 'sun'}"><div class="huge" style="margin:0"><strong>${got}</strong><span>of ${plural(pts.length, 'point')}</span></div>${f.grade ? `<p class="big-p" style="margin-top:14px">${esc(f.grade.summary)}</p>` : '<p style="margin-top:14px">Compare your answer with each line and tick the points you earned.</p>'}</section><ul class="pts">${pts.map((p, i) => `<li class="${p.earned ? 'on' : ''}">${f.grade ? (p.earned ? icon('ok', 28, '#17683f') : icon('no', 28, '#a3243b')) : `<input type="checkbox" id="self-${i}" data-self="${i}" ${p.earned ? 'checked' : ''}>`}<div><label for="self-${i}"><b>Part ${esc(p.part)}. ${esc(p.criterion)}</b></label>${p.comment ? `<br>${esc(p.comment)}` : ''}</div></li>`).join('')}</ul>` : ''}
   ${f.grade?.model ? `<details class="box"><summary><b>See a full-credit answer</b></summary><p style="margin-top:12px;white-space:pre-wrap">${esc(f.grade.model)}</p></details>` : ''}
   <p class="big-p" style="white-space:pre-wrap">${esc(q.stem)}</p><form class="form" data-f="frq">${q.parts.map((p) => `<div class="part"><label for="frq-${esc(p.label)}">(${esc(p.label)}) ${esc(p.task)} <span class="sub">${plural(p.rubric.length, 'point')}</span></label><textarea id="frq-${esc(p.label)}" data-part="${esc(p.label)}" maxlength="3000">${esc(f.answers[p.label])}</textarea></div>`).join('')}<div class="acts"><button class="btn" ${off()}>${f.grade ? 'Grade it again' : 'Grade my answer'}</button>${f.grade ? '' : '<button type="button" class="btn line" data-a="self-grade">Check it myself</button>'}</div></form>${waiting('grade', 'Reading your answer…')}${problem('grade')}`;
 }
@@ -185,36 +188,69 @@ function guides() {
   const u = ui.guide;
   if (!u) return `<div class="top"><div><h1 tabindex="-1">Study guides</h1><span class="sub">${esc(sub().name)}</span></div></div><section>${sub().units.map((x, i) => { const g = S.guides[`${S.subject}-${i + 1}`], n = arr(g?.checklist).length, d = arr(g?.done).length; return `<button class="unit" data-a="open-guide" data-u="${i + 1}"><strong>${i + 1}</strong><div><b>${esc(x[0])}</b>${bar(n ? (d / n) * 100 : 0)}</div><span>${n ? `${d} of ${n} done` : 'Not started'}</span><em>${x[1]} of exam</em></button>`; }).join('')}</section>`;
   const g = S.guides[`${S.subject}-${u}`];
-  return `<div class="top"><div><h1 tabindex="-1">${esc(unitName(u))}</h1><span class="sub">Unit ${u}, ${sub().units[u - 1][1]} of the multiple-choice section</span></div><button class="btn line" data-a="all-guides">${icon('back', 20)}All units</button></div>${g ? `<div class="guide"><section class="box sun wide"><p class="big-p">${esc(g.summary)}</p></section><section class="box check"><h2>Can you do this?</h2><div>${arr(g.checklist).map((c, i) => `<label><input type="checkbox" data-check="${i}" ${arr(g.done).includes(i) ? 'checked' : ''}><span>${esc(c)}</span></label>`).join('')}</div></section><section class="box soft"><h2>Key terms</h2><dl>${arr(g.terms).map((t) => `<dt>${esc(t.term)}</dt><dd>${esc(t.definition)}</dd>`).join('')}</dl><div><button class="btn" data-a="terms-cards">Add these to my cards</button></div></section><section class="box pink"><h2>Common mistakes</h2><ul class="ans" style="list-style:disc;padding-left:20px;display:grid;gap:8px">${arr(g.mistakes).map((m) => `<li style="margin:0">${esc(m)}</li>`).join('')}</ul></section><section class="box dark"><h2>Try this</h2><p>${esc(g.practice)}</p><div class="acts"><button class="btn white" data-a="ask" data-q="${esc(`Walk me through this question: ${g.practice}`)}">Work through it</button><button class="btn white" data-a="quiz-ai" data-u="${u}" ${off()}>Quiz me on this unit</button></div></section></div><div><button class="link" data-a="guide-ai" ${off()}>Write a new version of this guide</button></div>` : `<section class="box soft" style="display:grid;gap:16px;justify-items:start">${mascot(S.subject, 150)}<h2>No guide for this unit yet</h2><p>Get the big idea, a checklist, key terms and the mistakes that cost points. It’s saved here once it’s written.</p><button class="btn" data-a="guide-ai" ${off()}>Write my guide</button></section>`}${waiting('guide', 'Writing your guide…')}${problem('guide')}`;
+  return `<div class="top"><div><h1 tabindex="-1">${esc(unitName(u))}</h1><span class="sub">Unit ${u}, ${sub().units[u - 1][1]} of the multiple-choice section</span></div><button class="btn line" data-a="all-guides">${icon('back', 20)}All units</button></div>${g ? `<div class="guide"><section class="box sun wide"><p class="big-p">${esc(g.summary)}</p></section><section class="box check"><h2>Can you do this?</h2><div>${arr(g.checklist).map((c, i) => `<label><input type="checkbox" data-check="${i}" ${arr(g.done).includes(i) ? 'checked' : ''}><span>${esc(c)}</span></label>`).join('')}</div></section><section class="box soft"><h2>Key terms</h2><dl>${arr(g.terms).map((t) => `<dt>${esc(t.term)}</dt><dd>${esc(t.definition)}</dd>`).join('')}</dl><div><button class="btn" data-a="terms-cards">Add these to my cards</button></div></section><section class="box pink"><h2>Common mistakes</h2><ul class="ans" style="list-style:disc;padding-left:20px;display:grid;gap:8px">${arr(g.mistakes).map((m) => `<li style="margin:0">${esc(m)}</li>`).join('')}</ul></section><section class="box dark"><h2>Try this</h2><p>${esc(g.practice)}</p><div class="acts"><button class="btn white" data-a="ask" data-q="${esc(`Walk me through this question: ${g.practice}`)}">Work through it</button><button class="btn white" data-a="quiz-ai" data-u="${u}" ${off()}>Quiz me on this unit</button></div></section></div><div><button class="link" data-a="guide-ai" ${off()}>Write a new version of this guide</button></div>` : `<section class="box soft" style="display:grid;gap:16px;justify-items:start"><h2>No guide for this unit yet</h2><p>Get the big idea, a checklist, key terms and the mistakes that cost points. It’s saved here once it’s written.</p><button class="btn" data-a="guide-ai" ${off()}>Write my guide</button></section>`}${waiting('guide', 'Writing your guide…')}${problem('guide')}`;
 }
 
 /* ---------- About and privacy ---------- */
 const about = () => `<article class="prose"><h1 tabindex="-1">About APST</h1><p>APST is an AI study companion for five AP sciences: Biology, Chemistry, Environmental Science, Psychology and Physics 1.</p><p>Ask a question and you get a focused answer: the main idea, the points worth knowing, worked steps for math, and an AP Tip on how it’s tested. From any chat you can make flashcards, take a quiz or write a free response and have it graded point by point.</p><h2>How far to trust it</h2><p>The tutor is an AI model and it can be wrong. Its answers are written to follow the topics in the College Board’s Course and Exam Descriptions, but the College Board hasn’t reviewed them. Check anything important with your teacher or textbook. FRQ scores are practice estimates, not official scores.</p><h2>Trademarks</h2><p>AP® and Advanced Placement® are trademarks registered by the College Board, which is not affiliated with, and does not endorse, this site.</p>${S.subject ? '<div><a class="btn" href="#home">Back to studying</a></div>' : '<div><button class="btn" data-a="start">Start studying</button></div>'}</article>`;
-const privacy = () => `<article class="prose"><h1 tabindex="-1">Privacy and data</h1><p>APST has no accounts, no ads and no tracking. It’s meant for students aged 13 and up.</p><h2>What stays on this device</h2><p>Your chats, cards, notes, guides, quiz results and streak are saved in this browser. They don’t sync, and clearing your browser data removes them.</p><h2>What gets sent</h2><p>When you use the tutor, the text you type goes to APST’s server and on to Anthropic, the company that makes the AI, to write the answer. Anthropic may keep it for a limited time under its own policies. Don’t include your full name, address, school or anything private.</p><p>To keep the tutor free, the server counts requests per day using a scrambled code made from your internet address. The code changes daily.</p><h2>Delete your data</h2><p>This removes everything APST saved in this browser. It can’t be undone.</p><div><button class="btn" data-a="wipe">${ui.wipe ? 'Tap again to delete everything' : 'Delete my data'}</button></div></article>`;
+const privacy = () => `<article class="prose"><h1 tabindex="-1">Privacy and data</h1><p>APST has no ads and no tracking. It’s for students aged 13 and up.</p>${account.on ? `<h2>Your account</h2><p>We keep your email address and, if you use Google or Apple to log in, the name and picture they share. If you choose a password, it’s stored in a scrambled form that we can’t read. Accounts run on Supabase, a database service.</p><h2>Your study data</h2><p>Your chats, cards, notes, guides, quiz results and streak are saved to your account and in this browser. No other student can see them. The people who run APST can reach the database when they need to fix a problem.</p>` : '<h2>What stays on this device</h2><p>Your chats, cards, notes, guides, quiz results and streak are saved in this browser. They don’t sync, and clearing your browser data removes them.</p>'}<h2>What the tutor sends</h2><p>When you use the tutor, the text you type goes to APST’s server and on to Anthropic, the company that makes the AI, to write the answer. Anthropic may keep it for a limited time under its own policies. Don’t include your full name, address, school or anything private.</p><p>The server counts requests per day using a scrambled code made from your ${account.on ? 'account' : 'internet address'}. The code changes daily.</p><h2>Delete your data</h2><p>This removes your study data${account.on ? ' from your account and this browser' : ' from this browser'}. It can’t be undone.${account.user ? ' To remove the account too, go to <a href="#account">your account</a>.' : ''}</p>${locked() ? '<p><a href="#login">Log in</a> to delete your data.</p>' : `<div><button class="btn line danger" data-a="wipe">${ui.wipe ? 'Tap again to delete everything' : 'Delete my study data'}</button></div>`}</article>`;
+
+/* ---------- Accounts ---------- */
+const field = (id, label, type, auto, extra = '') => `<label for="${id}">${label}<input type="${type}" id="${id}" autocomplete="${auto}" required maxlength="200" ${extra} value="${type === 'email' ? esc(ui.drafts.email) : ''}"></label>`;
+const pass = (label, auto) => `<div>${field('pw', label, 'password', auto, 'minlength="8"')}<label class="tick"><input type="checkbox" data-show> Show password</label></div>`;
+const formNote = () => `${account.notice || ui.form.error ? `<p class="err" role="alert">${esc(ui.form.error || account.notice)}</p>` : ''}`;
+const ICONS = { google: '<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.500c3.540 0 6.710 1.220 9.210 3.600l6.850-6.850C35.900 2.380 30.470 0 24 0 14.620 0 6.510 5.380 2.560 13.220l7.980 6.190C12.430 13.720 17.740 9.500 24 9.500z"/><path fill="#4285F4" d="M46.980 24.550c0-1.570-.15-3.090-.38-4.550H24v9.020h12.940c-.58 2.960-2.260 5.480-4.780 7.180l7.730 6c4.510-4.180 7.090-10.360 7.090-17.650z"/><path fill="#FBBC05" d="M10.530 28.590c-.48-1.450-.76-2.990-.76-4.590s.27-3.140.76-4.590l-7.980-6.190C.92 16.460 0 20.120 0 24c0 3.880.92 7.540 2.560 10.780l7.970-6.190z"/><path fill="#34A853" d="M24 48c6.480 0 11.930-2.130 15.890-5.810l-7.730-6c-2.150 1.450-4.920 2.300-8.160 2.300-6.260 0-11.570-4.220-13.470-9.910l-7.980 6.190C6.510 42.620 14.620 48 24 48z"/></svg>', apple: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.152 6.896c-.948 0-2.415-1.078-3.960-1.040-2.040.027-3.910 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.090 1.013 1.454 2.208 3.090 3.792 3.039 1.520-.065 2.090-.987 3.935-.987 1.831 0 2.350.987 3.960.948 1.637-.026 2.676-1.480 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.220-4.857-.026-3.040 2.480-4.494 2.597-4.559-1.429-2.090-3.623-2.324-4.390-2.376-2-.156-3.675 1.090-4.610 1.090zM15.530 3.830c.843-1.012 1.400-2.427 1.245-3.830-1.207.052-2.662.805-3.532 1.818-.780.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>' };
+const providers = () => account.providers.length ? `<div class="form">${account.providers.map((p) => `<button class="btn line" data-a="provider" data-p="${p}" ${ui.form.busy ? 'disabled' : ''}>${ICONS[p]}Continue with ${p === 'google' ? 'Google' : 'Apple'}</button>`).join('')}</div><p class="or"><span>or use email</span></p>` : '';
+const go1 = (t) => `<button class="btn" ${ui.form.busy ? 'disabled' : ''}>${ui.form.busy ? 'One moment…' : t}</button>`;
+const AUTH = {
+  login: () => `<h1 tabindex="-1">Log in</h1><p class="sub">New here? <a href="#signup">Create an account</a></p>${formNote()}${providers()}<form class="form" data-f="login">${field('email', 'Email', 'email', 'username')}${pass('Password', 'current-password')}${go1('Log in')}</form><p><a href="#forgot">Forgot your password?</a></p>`,
+  signup: () => ui.form.check ? `<h1 tabindex="-1">Check your email</h1><p>We sent a link to <b>${esc(ui.drafts.email)}</b>. Open it in this browser to finish creating your account.</p><p class="sub">Nothing there after a few minutes? Check your spam folder. If you already have an account, <a href="#login">log in</a>.</p>` : `<h1 tabindex="-1">Create your account</h1><p class="sub">Already have one? <a href="#login">Log in</a></p>${formNote()}${providers()}<form class="form" data-f="signup">${field('email', 'Google or Apple email', 'email', 'username', 'placeholder="you@gmail.com"')}${pass('Create a password (8 characters or more)', 'new-password')}${go1('Create account')}</form><p class="fine">By creating an account you confirm that you’re 13 or older and agree to how we handle data in our <a href="#privacy">privacy page</a>.</p>`,
+  forgot: () => ui.form.check ? '<h1 tabindex="-1">Check your email</h1><p>If that address has an account, we sent a link to choose a new password. Open it in this browser.</p><p><a href="#login">Back to log in</a></p>' : `<h1 tabindex="-1">Reset your password</h1><p class="sub">We’ll email you a link to choose a new one.</p>${formNote()}<form class="form" data-f="forgot">${field('email', 'Email', 'email', 'username')}${go1('Send the link')}</form><p><a href="#login">Back to log in</a></p>`,
+  newpassword: () => `<h1 tabindex="-1">Choose a new password</h1>${formNote()}<form class="form" data-f="newpassword">${pass('New password (8 characters or more)', 'new-password')}${go1('Save password')}</form>`,
+};
+const profile = () => account.user ? `<article class="prose"><h1 tabindex="-1">Your account</h1><p>You’re logged in as <b>${esc(account.user.email)}</b>. Your progress is saved to this account, so you can pick up on another device.</p><div><button class="btn" data-a="logout">Log out</button></div><h2>Password</h2>${formNote()}<form class="form narrow" data-f="newpassword">${pass('New password (8 characters or more)', 'new-password')}<div>${go1('Save password')}</div></form><h2>Delete account</h2><p>This removes your account and everything saved in it. It can’t be undone.</p><div><button class="btn line danger" data-a="delete-account">${ui.wipe ? 'Tap again to delete my account' : 'Delete my account'}</button></div></article>` : '<article class="prose"><h1 tabindex="-1">Your account</h1><p>Accounts aren’t switched on for this copy of the site. Your progress is saved in this browser.</p></article>';
 
 /* ---------- Drawing and moving around ---------- */
-const VIEWS = { home, tutor, cards, quiz, frq, guides, about, privacy };
+const VIEWS = { home, tutor, cards, quiz, frq, guides, about, privacy, account: profile };
+const OPEN = ['about', 'privacy'];
+const locked = () => account.on && !account.user;
 function draw() {
+  if (AUTH[ui.view]) {
+    const keep = document.activeElement?.id;
+    $('#auth-form').innerHTML = AUTH[ui.view]();
+    if (keep && $('#auth-form').contains(document.getElementById(keep))) document.getElementById(keep).focus();
+    return;
+  }
   if (!VIEWS[ui.view]) return;
   const k = S.subject, app = $('#app');
-  app.dataset.s = k ?? ''; app.style.setProperty('--c', sub()?.color ?? '#ffc928'); app.style.setProperty('--s', sub()?.soft ?? '#f1f0f7');
+  app.dataset.s = k ?? ''; app.style.setProperty('--c', sub()?.color ?? '#17191c'); app.style.setProperty('--s', sub()?.soft ?? '#f3f4f3');
   const keep = document.activeElement?.id, at = document.activeElement?.selectionStart;
   $('#view').innerHTML = VIEWS[ui.view]();
   if (keep && keep !== 'main') { const el = document.getElementById(keep); if (el && $('#view').contains(el)) { el.focus({ preventScroll: true }); try { el.setSelectionRange(at, at); } catch { /* not a text field */ } } }
   $('#nav').innerHTML = NAV.map(([v, t, i]) => `<a href="#${v}" ${v === ui.view ? 'aria-current="page"' : ''}>${icon(i, 23)}${t}</a>`).join('');
-  $('.subj').innerHTML = k ? `${mascot(k, 46)}<div><b>${sub().name}</b><span>Switch subject</span></div>` : '<b>Pick a subject</b>';
-  const n = streak(); $('.stk').innerHTML = `${flame(38)}<div><b>${n ? `${n} day streak` : 'No streak yet'}</b><span>${n ? (S.days.includes(dayKey()) ? 'Done for today' : 'One question keeps it alive') : 'Answer one question to start'}</span></div>`;
+  $('.subj').innerHTML = k ? `${badge(k, 40)}<div><b>${sub().name}</b><span>Switch course</span></div>` : '<b>Choose a course</b>';
+  $('.acct').innerHTML = account.on ? (account.user ? `<a href="#account">${esc(account.user.email)}</a>` : '<a href="#login">Log in</a>') : '';
+  const n = streak(); $('.stk').innerHTML = `<div><b>${n ? `${n} day streak` : 'No streak yet'}</b><span>${n ? (S.days.includes(dayKey()) ? 'Done for today' : 'One question keeps it alive') : 'Answer one question to start'}</span></div>`;
 }
 function go(v) { if (location.hash === `#${v}`) route(); else location.hash = v; }
 function route() {
   const v = location.hash.slice(1);
-  if (Object.hasOwn(VIEWS, v)) {
-    if (!S.subject && !['about', 'privacy'].includes(v)) { history.replaceState(null, '', '#welcome'); show(false); return pick(v); }
-    const moved = ui.view !== v; ui.view = v; ui.wipe = false; show(true); draw();
-    if (moved) { top0(); $('#view h1')?.focus({ preventScroll: true }); }
-  } else { ui.view = ''; show(false); const el = v && v !== 'welcome' && document.getElementById(v); if (el) el.scrollIntoView(); else top0(); }
+  if (Object.hasOwn(VIEWS, v) || Object.hasOwn(AUTH, v)) {
+    if (!OPEN.includes(v) && !ready) { show('app'); $('#view').innerHTML = broken ? `<div class="err" role="alert"><span>${esc(broken)}</span><button class="btn" data-a="reload">Reload</button></div>` : '<div class="wait" role="status"><i class="spin"></i><div>Loading…</div></div>'; return; }
+    if (AUTH[v] && (!account.on || (account.user && v !== 'newpassword'))) return swap('home');
+    if (v === 'newpassword' && !account.user) return swap('login');
+    if (VIEWS[v] && !OPEN.includes(v) && locked()) { ui.next = v; return swap('login'); }
+    if (VIEWS[v] && !S.subject && !OPEN.includes(v) && v !== 'account') { history.replaceState(null, '', '#welcome'); show('landing'); return pick(v); }
+    const moved = ui.view !== v; ui.view = v; ui.wipe = false;
+    if (moved) ui.form = {};
+    show(AUTH[v] ? 'auth' : 'app'); draw();
+    if (moved) { top0(); $(AUTH[v] ? '#auth h1' : '#view h1')?.focus({ preventScroll: true }); }
+  } else { ui.view = ''; show('landing'); const el = v && v !== 'welcome' && document.getElementById(v); if (el) el.scrollIntoView(); else top0(); }
 }
-function show(app) { $('#app').hidden = !app; $('#landing').hidden = app; }
+function swap(v) { history.replaceState(null, '', `#${v}`); route(); }
+function show(id) { for (const x of ['app', 'auth', 'landing']) $(`#${x}`).hidden = x !== id; $(id === 'auth' ? '#view' : '#auth-form').replaceChildren(); } // forms on both share ids
+// Accounts are on and nobody is logged in: remember what they wanted, then ask them to join.
+function join(want) { try { sessionStorage.setItem('apst.want', JSON.stringify(want)); } catch { /* they can ask again */ } go('signup'); }
 function pick(next = 'home') { ui.pending = next; const d = $('#picker'); if (!d.open) d.showModal(); }
 let toastTimer;
 function toast(text, undo) {
@@ -227,11 +263,16 @@ const val = (id) => Number(document.getElementById(id)?.value) || 0;
 const makeCards = (place, data) => run(place, 'cards', { count: 6, ...data }, (r) => { const n = addCards(S.subject, arr(r.cards)); toast(n ? `${plural(n, 'card')} added to your deck.` : 'You already have those cards.'); });
 const review = (list) => { ui.review = { queue: shuffle(list).map((c) => c.id), done: 0, flip: false }; go('cards'); };
 
+const fresh = () => { stop(); Object.assign(ui, { chat: null, review: null, quiz: null, frq: null, guide: null, error: null, wipe: false, drafts: {}, form: {}, search: '', next: '' }); };
+
 const ACTIONS = {
-  start: () => (S.subject ? go('home') : pick('home')),
+  start: () => (locked() ? go('signup') : S.subject ? go('home') : pick('home')),
+  reload: () => location.reload(),
   pick: () => pick(ui.view || 'home'),
   close: () => $('#picker').close(),
   subject(b) {
+    if (!ready) return toast('One moment. The page is still loading.');
+    if (locked()) return join({ k: b.dataset.k, q: b.dataset.q || ui.drafts.hero });
     stop();
     if (b.dataset.k !== S.subject) Object.assign(ui, { chat: null, review: null, quiz: null, frq: null, guide: null, error: null, search: '' });
     setSubject(b.dataset.k); $('#picker').close();
@@ -275,10 +316,28 @@ const ACTIONS = {
   'all-guides': () => { ui.guide = null; ui.error = null; draw(); },
   'guide-ai'() { const u = ui.guide, k = `${S.subject}-${u}`; run('guide', 'guide', { unit: u }, (g) => { if (!g?.summary) throw new Error('empty guide'); S.guides[k] = { ...g, done: [] }; studied(); }); },
   'terms-cards'() { const u = ui.guide, n = addCards(S.subject, arr(S.guides[`${S.subject}-${u}`].terms).map((t) => ({ ...t, unit: u }))); toast(n ? `${plural(n, 'card')} added to your deck.` : 'You already have those cards.'); },
-  wipe() { if (!ui.wipe) { ui.wipe = true; return draw(); } wipe(); Object.assign(ui, { chat: null, review: null, quiz: null, frq: null, guide: null, wipe: false, drafts: {} }); go('welcome'); toast('Everything APST saved here is deleted.'); },
+  async provider(b) { ui.form = { busy: true }; draw(); const e = await withProvider(b.dataset.p); if (e) { ui.form = { error: e }; draw(); } },
+  async logout() { stop(); const saved = await logOut(); fresh(); go('welcome'); toast(saved ? 'You’re logged out.' : 'You’re logged out. Your latest work hadn’t reached your account, so it’s kept in this browser until you log in again.'); },
+  async 'delete-account'() { if (!ui.wipe) { ui.wipe = true; return draw(); } const e = await deleteAccount(); if (e) { ui.wipe = false; draw(); return toast(e); } fresh(); go('welcome'); toast('Your account is deleted.'); },
+  wipe() { if (!ui.wipe) { ui.wipe = true; return draw(); } wipe(); fresh(); go('welcome'); toast('Your study data is deleted.'); },
 };
+// Runs an account form: shows progress, then the error or what comes next.
+async function submit(work, done) {
+  if (ui.form.busy) return;
+  const v = ui.view, pw = $('#pw')?.value;
+  account.notice = ''; ui.form = { busy: true }; draw();
+  let error; try { error = await work(pw); } catch (e) { console.error(e); error = 'Something went wrong. Try again.'; }
+  if (ui.view !== v) return;
+  ui.form = typeof error === 'string' ? { error } : { ...error };
+  if (!ui.form.error) done?.();
+  draw(); if (ui.form.error && $('#pw')) $('#pw').value = pw;
+}
 const FORMS = {
-  hero(f) { const q = f.q.value.trim(); if (!q) return ACTIONS.start(); f.reset(); ui.drafts.hero = q; pick('tutor'); $('#picker-h').textContent = 'Which subject is this for?'; },
+  login() { submit((pw) => logIn(ui.drafts.email.trim(), pw)); },
+  signup() { submit((pw) => signUp(ui.drafts.email.trim(), pw)); },
+  forgot() { submit(async () => (await sendReset(ui.drafts.email.trim())) ?? { check: true }); },
+  newpassword() { submit((pw) => setPassword(pw), () => { toast('Your password is saved.'); if (ui.view === 'newpassword') go('home'); }); },
+  hero(f) { const q = f.q.value.trim(); if (!q) return ACTIONS.start(); f.reset(); if (!ready) return toast('One moment. The page is still loading.'); ui.drafts.hero = q; if (locked()) { const want = { q }; ui.drafts.hero = ''; return join(want); } pick('tutor'); $('#picker-h').textContent = 'Which course is this for?'; },
   tutor: () => askTutor($('#q').value),
   'own-card'() { const n = addCards(S.subject, [{ term: $('#own-t').value.trim(), definition: $('#own-d').value.trim(), unit: val('own-u') }]); if (n) { ui.drafts['own-t'] = ui.drafts['own-d'] = ''; draw(); } toast(n ? 'Card added.' : 'You already have a card for that term.'); },
   frq() { const f = ui.frq; if (!Object.values(f.answers).some((a) => a.trim())) return toast('Write an answer to at least one part first.'); f.grade = null; f.self = null; run('grade', 'grade', { question: f.q, answers: f.answers }, (g) => { if (!arr(g?.points).length) throw new Error('empty grade'); f.grade = g; g.points.forEach((p) => record(S.subject, f.q.unit, p.earned)); studied(); top0(); }); },
@@ -291,11 +350,12 @@ document.addEventListener('input', (e) => {
   if (t.dataset.part) ui.frq.answers[t.dataset.part] = t.value;
   else if (t.id === 'search') { ui.search = t.value; $('#rows').innerHTML = cardRows(); }
   else if (t.id === 'note') { S.cards.find((x) => x.id === ui.review.queue[0]).note = t.value; save(); }
-  else if (['q', 'own-t', 'own-d'].includes(t.id)) ui.drafts[t.id] = t.value;
+  else if (['q', 'own-t', 'own-d', 'email'].includes(t.id)) ui.drafts[t.id] = t.value;
   if (t.id === 'q') { t.style.height = 'auto'; t.style.height = `${t.scrollHeight}px`; }
 });
 document.addEventListener('change', (e) => {
   const t = e.target;
+  if ('show' in t.dataset) $('#pw').type = t.checked ? 'text' : 'password';
   if (t.dataset.check) { const g = S.guides[`${S.subject}-${ui.guide}`], i = Number(t.dataset.check); g.done = arr(g.done).filter((x) => x !== i); if (t.checked) g.done.push(i); studied(); save(); }
   if (t.dataset.self) { ui.frq.self[t.dataset.self] = t.checked; draw(); }
 });
@@ -308,19 +368,45 @@ document.addEventListener('keydown', (e) => {
   if (ui.view === 'cards' && ui.review?.queue.length) { if (e.key === ' ') { e.preventDefault(); ACTIONS.flip(); } else if (n >= 0 && ui.review.flip) ACTIONS.rate({ dataset: { r: n } }); }
   if (ui.view === 'quiz' && ui.quiz && ui.quiz.i < ui.quiz.qs.length && ui.quiz.pick === null) { const i = n >= 0 ? n : 'abcd'.indexOf(e.key.toLowerCase()); if (e.key.length === 1 && i >= 0 && i < ui.quiz.qs[ui.quiz.i].opts.length) ACTIONS['pick-opt']({ dataset: { i } }); }
 });
-$('#picker').addEventListener('close', () => { $('#picker-h').textContent = 'What are you studying?'; ui.drafts.hero = ''; });
+$('#picker').addEventListener('close', () => { $('#picker-h').textContent = 'Choose a course'; ui.drafts.hero = ''; });
 
-/* ---------- Front page art ---------- */
-$$('[data-logo]').forEach((el) => { el.innerHTML = logo(el.dataset.logo || undefined); });
-$$('[data-m]').forEach((el) => { el.innerHTML = mascot(el.dataset.m, el.dataset.w, el.dataset.mood); });
-$$('[data-flame]').forEach((el) => { el.innerHTML = flame(el.dataset.flame); });
-$('.hero .send').innerHTML = icon('up', 26, '#ffc928'); $('#etc').innerHTML = etc();
-const HEIGHT = { bio: 264, chem: 320, env: 370, psy: 300, phy: 272 }, MOOD = { chem: 'open', phy: 'open' };
-$('#subjects').innerHTML = Object.entries(SUBJECTS).map(([k, s]) => `<div class="pod ${k}" style="--c:${s.color};--h:${HEIGHT[k]}px">${mascot(k, 216, MOOD[k])}<div class="base"><h3><button data-a="subject" data-k="${k}" data-q="">${s.name}</button></h3><p>${s.blurb}</p><button class="sq" data-a="subject" data-k="${k}" data-q="${esc(s.ask)}">${s.ask}</button></div></div>`).join('');
-$('.picks').innerHTML = Object.entries(SUBJECTS).map(([k, s]) => `<button data-a="subject" data-k="${k}" style="--c:${s.color}"><span>${s.name}</span>${mascot(k, 104, MOOD[k])}</button>`).join('');
+/* ---------- Front page ---------- */
+const date = (iso, o) => new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', o);
+$$('[data-logo]').forEach((el) => { el.innerHTML = logo(); });
+$$('[data-m]').forEach((el) => { el.innerHTML = badge(el.dataset.m, el.dataset.w); });
+$('.hero .send').innerHTML = icon('up', 22, '#fff'); $('#etc').innerHTML = etc();
+$('#covers').innerHTML = Object.entries(SUBJECTS).map(([k, s]) => `<li style="background:${s.color}">${mascot(k, 200)}<h2><button data-a="subject" data-k="${k}" data-q="">${s.name}</button></h2><button class="try" data-a="subject" data-k="${k}" data-q="${esc(s.ask)}">${s.ask}</button></li>`).join('');
+$('#courses tbody').innerHTML = Object.entries(SUBJECTS).map(([k, s]) => {
+  const most = s.units.reduce((a, u) => (Number(u[1].match(/(\d+)%/)[1]) > Number(a[1].match(/(\d+)%/)[1]) ? u : a));
+  return `<tr><th scope="row"><div>${badge(k, 44)}<span>${s.name}</span></div></th><td data-l="Units">${s.units.length}</td><td data-l="Largest unit">${new Set(s.units.map((u) => u[1])).size === 1 ? `All equal, ${s.units[0][1]} each` : `${most[0]}, ${most[1]}`}</td><td data-l="2027 exam">${date(s.exam, { weekday: 'long', month: 'long', day: 'numeric' })}</td></tr>`;
+}).join('');
+$('.picks').innerHTML = Object.entries(SUBJECTS).map(([k, s]) => `<button data-a="subject" data-k="${k}">${badge(k, 56)}<span><b>${s.name}</b>Exam ${date(s.exam, { month: 'long', day: 'numeric' })}</span></button>`).join('');
+$('#crew').innerHTML = Object.keys(SUBJECTS).map((k) => badge(k, 76)).join('');
+
+// Called when someone logs in or out, or when newer work arrives from another device.
+function changed(why) {
+  if (why === 'synced') { if (!ui.busy && !ui.review && !ui.quiz && !ui.frq) draw(); return; }
+  document.body.classList.toggle('in', Boolean(account.user));
+  if (account.recovering) return go('newpassword');
+  if (!ready) return;
+  if (!account.user) { if (VIEWS[ui.view] && !OPEN.includes(ui.view)) { fresh(); go('login'); } return; }
+  if (!AUTH[ui.view] && !account.returned) return;
+  let want = null; try { want = JSON.parse(sessionStorage.getItem('apst.want')); sessionStorage.removeItem('apst.want'); } catch { /* nothing waiting */ }
+  account.returned = false; ui.form = {}; ui.chat = null;
+  if (want?.k) return ACTIONS.subject({ dataset: { k: want.k, q: want.q || '' } });
+  if (want?.q) { swap('welcome'); ui.drafts.hero = want.q; pick('tutor'); $('#picker-h').textContent = 'Which course is this for?'; return; }
+  const next = ui.next || 'home'; ui.next = ''; go(next);
+}
+
 addEventListener('hashchange', route);
 // In the Claude preview, a new version reloads the page. Keep what was open or half typed.
 const hot = window.claude?.hot, KEEP = ['drafts', 'frq', 'quiz', 'review', 'chat', 'guide'];
 hot?.snapshot?.(() => Object.fromEntries(KEEP.map((k) => [k, ui[k]])));
-hot?.ready?.((d) => { for (const k of KEEP) if (d?.[k]) ui[k] = d[k]; if (ui.view) draw(); });
+hot?.ready?.((d) => { for (const k of KEEP) if (d?.[k]) ui[k] = d[k]; if (VIEWS[ui.view]) draw(); });
 route();
+start(changed).then(() => {
+  ready = true;
+  document.body.classList.toggle('accounts', account.on);
+  if (account.on) changed();
+  if (ui.view) draw(); else if (VIEWS[location.hash.slice(1)] || AUTH[location.hash.slice(1)]) route();
+}).catch((e) => { console.error(e); broken = `${e.message} Try again in a minute.`; if (!OPEN.includes(ui.view)) route(); });

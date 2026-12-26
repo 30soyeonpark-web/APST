@@ -2,7 +2,7 @@
 
 An AI study site for AP Biology, Chemistry, Environmental Science, Psychology and Physics 1: tutor, flashcards, quizzes, FRQ grading, study guides and streaks.
 
-It is plain HTML, CSS and JavaScript in `public/`, plus one server function, `api/ai.js`, which keeps the AI key private. There is no build step.
+It is plain HTML, CSS and JavaScript in `public/`, plus two small server functions in `api/`. `ai.js` keeps the AI key private, and `config.js` tells the page what is switched on. There is no build step.
 
 ## Run it on your computer
 
@@ -29,11 +29,26 @@ Open http://localhost:3000. Without a key, everything works except the AI featur
 3. In the Vercel project, open Settings, then Environment Variables, and add `ANTHROPIC_API_KEY`. Redeploy.
 4. In Settings, then Domains, add the domain you bought and copy the DNS records it shows to your domain registrar.
 
+## Turn on accounts
+
+Accounts run on [Supabase](https://supabase.com), which stores passwords safely and keeps each student's progress. Until both settings in step 5 exist, the site stays open to everyone without a log in. Once they exist, students must log in to study.
+
+1. Create a project at https://supabase.com/dashboard.
+2. Open SQL Editor, paste all of `supabase/setup.sql`, and press Run.
+3. Open Authentication, URL Configuration. Set Site URL to your site, such as `https://apst.vercel.app`, and add `https://apst.vercel.app/**` under Redirect URLs. Do this again if you change domain.
+4. Set up at least one way to log in, under Authentication, Sign In / Providers:
+   - **Google** (free): follow https://supabase.com/docs/guides/auth/social-login/auth-google and paste the Client ID and Secret.
+   - **Apple** (needs a paid Apple Developer account, and a new secret key every 6 months): https://supabase.com/docs/guides/auth/social-login/auth-apple
+   - **Email and password**: on by default, but Supabase's own email service only writes to your project's team. For real students, connect an email service: https://supabase.com/docs/guides/auth/auth-smtp. Without one, confirmation and password reset emails don't arrive.
+5. In Vercel, add `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` (Supabase, Settings, API Keys). Never use the secret key. Redeploy.
+
+The Google and Apple buttons appear by themselves once each one is switched on in Supabase. Email sign-up accepts only the addresses listed in `EMAIL_DOMAINS` in `public/js/auth.js`.
+
 ## Limits that control your bill
 
 | Variable | Default | What it does |
 |---|---|---|
-| `DAILY_LIMIT_PER_PERSON` | 25 | AI requests per visitor per day. A school that shares one internet address counts as one visitor. |
+| `DAILY_LIMIT_PER_PERSON` | 25 | AI requests per student per day. Counted by account, or by internet address while accounts are off. |
 | `DAILY_LIMIT_TOTAL` | 300 | AI requests per day for the whole site |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | none | Makes the counts exact. Without them, counts reset whenever the host restarts the function. |
 | `APST_MODEL` | see `api/ai.js` | Which Claude model answers |
@@ -44,13 +59,14 @@ The spend limit in the Anthropic Console is the only hard stop. Always set it.
 
 - Units, exam dates, starter cards, quizzes and FRQs: `public/js/content.js`. Update the exam dates each autumn.
 - How the tutor writes and grades: `public/js/prompts.js`
-- Colors and layout: `public/style.css`
+- Colors and layout: `public/style.css`. Course colors are in `content.js` and `mascots.js`.
+- Mascots: `public/js/mascots.js`
 - Privacy page: `privacy` in `public/js/app.js`
 
 Run `npm test` after a change.
 
 ## Notes
 
-Progress is saved in each student's browser. There are no accounts and nothing syncs between devices.
+With accounts on, progress is saved to the student's account and follows them between devices. With accounts off, it stays in their browser.
 
 AP® and Advanced Placement® are trademarks registered by the College Board, which is not affiliated with, and does not endorse, this site.

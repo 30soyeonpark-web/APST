@@ -1,14 +1,35 @@
-// Everything a student saves, kept in this browser only.
+// Everything a student saves. It lives in this browser, and auth.js copies it to their account.
 import { CARDS, SUBJECTS } from './content.js';
 
-const KEY = 'apst.v1';
-const blank = () => ({ subject: null, days: [], chats: [], cards: [], seeded: [], progress: {}, misses: [], guides: {}, notes: {} });
+const GUEST = 'apst.v1';
+let KEY = GUEST;
+const blank = () => ({ at: 0, subject: null, days: [], chats: [], cards: [], seeded: [], progress: {}, misses: [], guides: {}, notes: {} });
 
-export let S = blank();
-try { S = { ...blank(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { /* start fresh */ }
+const read = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
+const write = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch { return false; } };
+const drop = (key) => { try { localStorage.removeItem(key); } catch { /* nothing saved */ } };
+let saved = () => {};
 
-export function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch { return false; } }
-export function wipe() { S = blank(); try { localStorage.removeItem(KEY); } catch { /* nothing saved */ } }
+export let S = { ...blank(), ...read(GUEST) };
+
+export const onSave = (fn) => { saved = fn; };
+export function save() { S.at = Date.now(); saved(); return write(); }
+export function wipe() { S = { ...blank(), at: Date.now() }; saved(); if (KEY === GUEST) drop(KEY); else write(); }
+
+// Each account has its own space, so students who share a computer don't share progress.
+export function open(id) {
+  KEY = `${GUEST}.${id}`;
+  S = { ...blank(), ...read(KEY) };
+}
+export function replace(data) { S = { ...blank(), ...data }; write(); }
+// Work done on this device before the student had an account moves into a new account, once.
+export function adoptGuest() {
+  const g = read(GUEST);
+  if (S.at || !g?.subject) return;
+  S = { ...blank(), ...g, at: Date.now() }; write(); drop(GUEST);
+}
+// Leaves the account. Pass its id to also remove its copy from this browser.
+export function close(id) { if (id) drop(`${GUEST}.${id}`); KEY = GUEST; S = { ...blank(), ...read(GUEST) }; }
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
 // Days are the student's local dates, so a streak never breaks because of time zones.
