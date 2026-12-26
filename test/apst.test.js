@@ -24,7 +24,7 @@ test('returns the parsed answer and sends a well-formed request', async () => {
   next = { body: msg('end_turn', '{"lead":"Because"}') };
   const r = await call(ask, '2.2.2.2'); assert.equal(r.status, 200); assert.deepEqual(await r.json(), { result: { lead: 'Because' } });
   const { body, headers } = seen.at(-1);
-  assert.equal(body.model, 'claude-opus-5-6'); assert.equal(body.output_config.format.type, 'json_schema'); assert.equal(body.output_config.effort, 'low'); assert.equal(body.fallbacks, 'default'); assert.match(headers['anthropic-beta'], /server-side-fallback/);
+  assert.equal(body.model, 'claude-haiku-5-5'); assert.equal(body.output_config.format.type, 'json_schema'); assert.equal(body.output_config.effort, 'medium'); assert.equal(body.fallbacks, undefined); assert.doesNotMatch(headers['anthropic-beta'] ?? '', /fallback/);
 });
 test('rejects bad input without calling the model', async () => {
   const n = seen.length;

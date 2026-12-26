@@ -4,10 +4,12 @@ import Anthropic from '@anthropic-ai/sdk';
 import { buildRequest } from '../public/js/prompts.js';
 import { authSettings } from './config.js';
 
-const MODEL = process.env.APST_MODEL || 'claude-opus-5-6';
+const MODEL = process.env.APST_MODEL || 'claude-haiku-5-5';
+const SMALL = MODEL.includes('haiku'); // costs far less, so it can think longer
 const PER_PERSON = Number(process.env.DAILY_LIMIT_PER_PERSON) || 25;
 const TOTAL = Number(process.env.DAILY_LIMIT_TOTAL) || 300;
-const EFFORT = { tutor: 'low', cards: 'low', guide: 'low', quiz: 'medium', frq: 'medium', grade: 'medium' };
+const EFFORT = SMALL ? { tutor: 'medium', cards: 'medium', guide: 'medium', quiz: 'high', frq: 'high', grade: 'high' }
+  : { tutor: 'low', cards: 'low', guide: 'low', quiz: 'medium', frq: 'medium', grade: 'medium' };
 
 const reply = (status, body) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 const fail = (status, code, message) => reply(status, { code, message });
@@ -86,9 +88,8 @@ export async function POST(request) {
       system: req.system,
       messages: req.messages,
       output_config: { effort: EFFORT[task], format: { type: 'json_schema', schema: req.schema } },
-      // If a safety check wrongly declines a science question, retry on another model.
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
+      // If a safety check wrongly declines a science question, larger models can retry on another one.
+      ...(!SMALL && { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' }),
     });
     if (msg.stop_reason === 'refusal') return fail(422, 'declined', 'The tutor can’t help with that one. Try asking about the science another way.');
     if (msg.stop_reason !== 'end_turn') throw new SyntaxError(`stopped: ${msg.stop_reason}`);
