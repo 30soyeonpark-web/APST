@@ -3,13 +3,17 @@ import { createHash } from 'node:crypto';
 import Anthropic from '@anthropic-ai/sdk';
 import { buildRequest } from '../public/js/prompts.js';
 import { authSettings } from './config.js';
+import { askFree } from './_free.js';
 
 const MODEL = process.env.APST_MODEL || 'claude-haiku-5-5';
 const SMALL = MODEL.includes('haiku'); // costs far less, so it can think longer
-const PER_PERSON = Number(process.env.DAILY_LIMIT_PER_PERSON) || 25;
+const PER_PERSON = Number(process.env.DAILY_LIMIT_PER_PERSON) || Infinity; // no limit unless you set one
 const TOTAL = Number(process.env.DAILY_LIMIT_TOTAL) || 300;
 const EFFORT = SMALL ? { tutor: 'medium', cards: 'medium', guide: 'medium', quiz: 'high', frq: 'high', grade: 'high' }
   : { tutor: 'low', cards: 'low', guide: 'low', quiz: 'medium', frq: 'medium', grade: 'medium' };
+
+// 'off' never uses the free AI, 'on' tries it before Claude. Unset, only a test request reaches it.
+const FREE = process.env.FREE_AI;
 
 const reply = (status, body) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 const fail = (status, code, message, more) => reply(status, { code, message, ...more });
@@ -65,10 +69,12 @@ async function used(request, id, add) {
   // Someone who is over their own limit doesn't use up everyone else's.
   return { mine, everyone: await count(`t:${day}`, add && mine <= PER_PERSON) };
 }
-const remaining = (n) => ({ limit: PER_PERSON, left: Math.max(0, Math.min(PER_PERSON - n.mine, TOTAL - n.everyone)) });
+// Empty when students have no limit of their own, so the page shows no counter.
+const remaining = (n) => PER_PERSON === Infinity ? {} : { limit: PER_PERSON, left: Math.max(0, Math.min(PER_PERSON - n.mine, TOTAL - n.everyone)) };
 
 // How many requests this student has left today.
 export async function GET(request) {
+  if (PER_PERSON === Infinity) return reply(200, {});
   if (!process.env.ANTHROPIC_API_KEY) return reply(200, { limit: PER_PERSON, left: null });
   try {
     const id = await student(request);
@@ -105,7 +111,20 @@ export async function POST(request) {
     return fail(503, 'busy', 'The tutor is having trouble right now. Try again in a minute.');
   }
 
-  const client = new Anthropic({ maxRetries: 1, timeout: 100_000 });
+  const started = Date.now(), testing = request.headers.get('x-apst-test') === 'free';
+  if (FREE !== 'off' && (testing || FREE === 'on')) {
+    try {
+      const free = await askFree(request, task, req);
+      return reply(200, { result: free.result, ...left, ...(testing && { usage: free.usage, ms: Date.now() - started }) });
+    } catch (e) {
+      // Out of free credit, too many at once, or a bad answer: Claude takes over.
+      console.warn('free AI skipped', task, e.message);
+      if (testing) return fail(502, 'free_failed', e.message, left);
+    }
+  }
+
+  // Finish before the host stops the function (maxDuration in vercel.json).
+  const client = new Anthropic({ maxRetries: 1, timeout: 105_000 - (Date.now() - started) });
   try {
     const msg = await client.beta.messages.create({
       model: MODEL,

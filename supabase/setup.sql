@@ -51,8 +51,7 @@ begin
   end if;
   return json_build_object(
     'mine', coalesce((select n from public.ai_use where user_id = me and day = today), 0),
-    -- Capped per student, so one person can't use up the whole site's limit.
-    'everyone', coalesce((select sum(least(n, 50)) from public.ai_use where day = today), 0));
+    'everyone', coalesce((select sum(n) from public.ai_use where day = today), 0));
 end $$;
 revoke all on function public.count_ai(boolean) from public, anon;
 grant execute on function public.count_ai(boolean) to authenticated;

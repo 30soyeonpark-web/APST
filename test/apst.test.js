@@ -45,6 +45,30 @@ test('stops one person after the daily limit, not everyone', async () => {
   for (let i = 0; i < 4; i++) assert.equal((await call(ask, '5.5.5.5')).status, 200);
   assert.equal((await call(ask, '5.5.5.5')).status, 429); assert.equal((await call(ask, '6.6.6.6')).status, 200);
 });
+test('the free AI answers first and Claude takes over when it fails', async () => {
+  const { askFree } = await import('../api/_free.js');
+  const say = (content, finish_reason = 'stop') => ({ choices: [{ finish_reason, message: { content } }], usage: { total_tokens: 5 } });
+  const req = new Request('http://apst.test', { headers: { 'x-vercel-oidc-token': 'tok' } });
+  const input = { system: 'S', schema: { type: 'object' }, messages: [{ role: 'user', content: 'Why?' }] };
+  process.env.AI_GATEWAY_URL = process.env.ANTHROPIC_BASE_URL;
+  next = { body: say('{"lead":"Free"}') };
+  assert.deepEqual((await askFree(req, 'tutor', input)).result, { lead: 'Free' });
+  const sent = seen.at(-1); assert.equal(sent.url, '/v1/chat/completions'); assert.equal(sent.headers.authorization, 'Bearer tok'); assert.equal(sent.body.messages[0].role, 'system');
+  await assert.rejects(askFree(new Request('http://apst.test'), 'tutor', input), /no sign-in/);
+  next = { body: say('{"lead":', 'length') }; await assert.rejects(askFree(req, 'tutor', input), /stopped/);
+  next = { status: 402, body: { error: { type: 'insufficient_funds', message: 'empty' } } }; await assert.rejects(askFree(req, 'tutor', input), /402 insufficient_funds/);
+
+  process.env.FREE_AI = 'on'; delete process.env.DAILY_LIMIT_PER_PERSON; process.env.AI_GATEWAY_API_KEY = 'k';
+  const { POST: ON, GET: NONE } = await import('../api/ai.js?free');
+  const go = (h = {}) => ON(new Request('http://apst.test/api/ai', { method: 'POST', headers: { host: 'apst.test', 'x-real-ip': '7.7.7.7', ...h }, body: JSON.stringify(ask) }));
+  next = { body: say('{"lead":"Free"}') }; assert.deepEqual(await (await go()).json(), { result: { lead: 'Free' } });
+  next = { body: { ...msg('end_turn', '{"lead":"Claude"}') } }; // no choices, so the free attempt fails
+  assert.deepEqual(await (await go()).json(), { result: { lead: 'Claude' } }); assert.match(seen.at(-1).url, /messages/);
+  assert.equal((await (await go({ 'x-apst-test': 'free' })).json()).code, 'free_failed');
+  for (let i = 0; i < 30; i++) assert.equal((await go()).status, 200); // no limit per student
+  assert.deepEqual(await (await NONE(new Request('http://apst.test/api/ai'))).json(), {});
+  delete process.env.AI_GATEWAY_API_KEY; delete process.env.FREE_AI;
+});
 test('spaced repetition always moves forward', () => {
   assert.deepEqual(gaps({ gap: 0 }), [0, 1, 3, 7]);
   for (let g = 1; g < 200; g++) { const [, h, o, e] = gaps({ gap: g }); assert.ok(g < h && h < o && o < e, String(g)); }
