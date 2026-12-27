@@ -1,16 +1,18 @@
 // Everything a student saves. It lives in this browser, and auth.js copies it to their account.
-import { CARDS, SUBJECTS } from './content.js';
+import { CARDS } from './content.js';
 
 const GUEST = 'apst.v1';
 let KEY = GUEST;
-const blank = () => ({ at: 0, subject: null, days: [], chats: [], cards: [], seeded: [], progress: {}, misses: [], guides: {}, checks: {}, notes: {} });
+const blank = () => ({ at: 0, subject: null, days: [], cards: [], seeded: [], done: {}, tried: {} });
+// Keeps only what the site still uses, so work from the old AI version is dropped.
+const tidy = (data) => { const b = blank(); for (const k of Object.keys(b)) if (data?.[k] !== undefined) b[k] = data[k]; return b; };
 
 const read = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
 const write = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch { return false; } };
 const drop = (key) => { try { localStorage.removeItem(key); } catch { /* nothing saved */ } };
 let saved = () => {};
 
-export let S = { ...blank(), ...read(GUEST) };
+export let S = tidy(read(GUEST));
 
 export const onSave = (fn) => { saved = fn; };
 export function save() { S.at = Date.now(); saved(); return write(); }
@@ -19,17 +21,17 @@ export function wipe() { S = { ...blank(), at: Date.now() }; saved(); if (KEY ==
 // Each account has its own space, so students who share a computer don't share progress.
 export function open(id) {
   KEY = `${GUEST}.${id}`;
-  S = { ...blank(), ...read(KEY) };
+  S = tidy(read(KEY));
 }
-export function replace(data) { S = { ...blank(), ...data }; write(); }
+export function replace(data) { S = tidy(data); write(); }
 // Work done on this device before the student had an account moves into a new account, once.
 export function adoptGuest() {
   const g = read(GUEST);
   if (S.at || !g?.subject) return;
-  S = { ...blank(), ...g, at: Date.now() }; write(); drop(GUEST);
+  S = { ...tidy(g), at: Date.now() }; write(); drop(GUEST);
 }
 // Leaves the account. Pass its id to also remove its copy from this browser.
-export function close(id) { if (id) drop(`${GUEST}.${id}`); KEY = GUEST; S = { ...blank(), ...read(GUEST) }; }
+export function close(id) { if (id) drop(`${GUEST}.${id}`); KEY = GUEST; S = tidy(read(GUEST)); }
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
 // Days are the student's local dates, so a streak never breaks because of time zones.
@@ -41,10 +43,6 @@ export function streak(now = new Date(), days = S.days) {
   while (days.includes(dayKey(d))) { n++; d = shift(d, -1); }
   return n;
 }
-export function week(now = new Date()) {
-  const mon = shift(now, -((now.getDay() + 6) % 7));
-  return ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((l, i) => ({ l, on: S.days.includes(dayKey(shift(mon, i))) }));
-}
 export function daysTo(iso, now = new Date()) {
   const [y, m, d] = iso.split('-').map(Number);
   return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5);
@@ -52,7 +50,7 @@ export function daysTo(iso, now = new Date()) {
 
 export function setSubject(k) {
   S.subject = k;
-  if (!S.seeded.includes(k)) { S.seeded.push(k); addCards(k, CARDS[k].map(([unit, term, definition]) => ({ unit, term, definition }))); }
+  if (!S.seeded.includes(k)) { S.seeded.push(k); addCards(k, (CARDS[k] ?? []).map(([unit, term, definition]) => ({ unit, term, definition }))); }
   save();
 }
 export function addCards(subject, cards) {
@@ -75,10 +73,6 @@ export function rate(card, r, now = new Date()) {
   card.due = r ? shift(now, card.gap).getTime() : 0;
 }
 
-// The last ten answers in each unit are what the progress bar shows.
-export function record(subject, unit, ok) {
-  if (!SUBJECTS[subject].units[unit - 1]) return;
-  const p = (S.progress[subject] ??= {});
-  p[unit] = [...(p[unit] ?? []), ok ? 1 : 0].slice(-10);
-}
-export const last = (subject, unit) => S.progress[subject]?.[unit] ?? [];
+// Topics the student has checked off.
+export const isDone = (k, id) => (S.done[k] ?? []).includes(id);
+export function setDone(k, id, on) { const rest = (S.done[k] ?? []).filter((x) => x !== id); S.done[k] = on ? [...rest, id] : rest; studied(); save(); }

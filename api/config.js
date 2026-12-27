@@ -15,7 +15,7 @@ export function authSettings(env = process.env) {
 export function GET() {
   const headers = { 'Cache-Control': 'no-store' };
   try {
-    return Response.json({ ai: Boolean(process.env.ANTHROPIC_API_KEY), auth: authSettings() }, { headers });
+    return Response.json({ auth: authSettings() }, { headers });
   } catch (e) {
     console.error(e.message);
     return Response.json({ message: 'Log in isn’t set up correctly yet.' }, { status: 500, headers });

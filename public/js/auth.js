@@ -4,7 +4,7 @@ import { S, open, close, replace, adoptGuest, onSave } from './store.js';
 
 // Email and password sign-up accepts Google and Apple addresses. Empty the list to accept any.
 export const EMAIL_DOMAINS = ['gmail.com', 'googlemail.com', 'icloud.com', 'me.com', 'mac.com'];
-export const account = { on: false, ai: true, user: null, providers: [], notice: '', recovering: false, returned: false };
+export const account = { on: false, user: null, providers: [], notice: '', recovering: false, returned: false };
 
 let sb = null, timer = null, pulled = false, dirty = false, pulledAt = 0, notify = () => {};
 
@@ -16,7 +16,6 @@ export async function start(changed) {
   const r = await fetch('/api/config');
   if (!r.ok) throw new Error((await r.json().catch(() => null))?.message ?? 'The site’s settings didn’t load.');
   const c = await r.json();
-  account.ai = c.ai;
   if (!c.auth) return;
   account.on = true;
 
@@ -98,7 +97,6 @@ const say = (e) => ({
 })[e.code] ?? (e.status ? 'Something went wrong. Try again.' : 'We couldn’t reach the log in service. Check your connection.');
 const result = ({ error }) => { if (error) { console.error(error.code ?? error.message); return say(error); } };
 
-export const token = async () => (sb ? (await sb.auth.getSession()).data.session?.access_token : null);
 export const withProvider = async (provider) => result(await sb.auth.signInWithOAuth({ provider, options: { redirectTo: home() } }));
 export async function logIn(email, password) {
   const r = await sb.auth.signInWithPassword({ email, password });

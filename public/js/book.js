@@ -1,12 +1,10 @@
 // The sample book on the front page: one opened spread per course.
-// The tutor also uses these written answers while the AI isn't connected.
-import { SUBJECTS } from './content.js';
+import { SUBJECTS as ALL } from './content.js';
 import { sound } from './chime.js';
 
-const none = { type: 'none' };
 export const EXAMPLES = {
   bio: {
-    title: 'Enzymes and activation energy', unit: 3, steps: [], diagram: none,
+    title: 'Enzymes and activation energy', unit: 3,
     lead: 'Enzymes hold substrates in a way that makes the reaction easier to start.',
     points: [
       { key: 'The substrate binds the active site,', text: 'forming an enzyme–substrate complex.' },
@@ -15,7 +13,7 @@ export const EXAMPLES = {
     tip: 'Say the enzyme lowers activation energy. Don’t say it adds energy to the reaction.',
   },
   chem: {
-    title: 'Why water is polar', unit: 2, steps: [], diagram: none,
+    title: 'Why water is polar', unit: 2,
     lead: 'Water has polar bonds, and its bent shape keeps them from canceling.',
     points: [
       { key: 'Oxygen is more electronegative than hydrogen,', text: 'so it pulls the shared electrons closer.' },
@@ -24,7 +22,7 @@ export const EXAMPLES = {
     tip: 'Give both reasons: polar bonds and shape. CO₂ has polar bonds too, but it’s linear, so it’s nonpolar.',
   },
   env: {
-    title: 'What causes algal blooms', unit: 8, steps: [], diagram: none,
+    title: 'What causes algal blooms', unit: 8,
     lead: 'Extra nitrogen and phosphorus wash into the water and feed the algae.',
     points: [
       { key: 'Runoff carries nutrients', text: 'from fertilizer, animal waste and sewage.' },
@@ -33,7 +31,7 @@ export const EXAMPLES = {
     tip: 'Name what uses the oxygen: the bacteria breaking down dead algae.',
   },
   psy: {
-    title: 'Negative reinforcement', unit: 3, steps: [], diagram: none,
+    title: 'Negative reinforcement', unit: 3,
     lead: 'It makes a behavior more likely by taking away something unpleasant.',
     points: [
       { key: 'Negative', text: 'means something is removed.' },
@@ -42,13 +40,12 @@ export const EXAMPLES = {
     tip: 'It isn’t punishment. Punishment makes a behavior less likely.',
   },
   phy: {
-    title: 'Why satellites stay up', unit: 2, diagram: none,
+    title: 'Why satellites stay up', unit: 2,
     lead: 'A satellite is always falling, but it moves sideways fast enough to keep missing Earth.',
     points: [
       { key: 'Gravity is the only force on it,', text: 'and it points toward Earth’s center.' },
       { key: 'Gravity is the centripetal force,', text: 'so GMm/r² = mv²/r.' },
       { key: 'Solve for speed:', text: 'v = √(GM/r). The satellite’s mass cancels.' }],
-    steps: [],
     tip: 'Don’t draw a separate “centripetal force” on a free-body diagram. Here, it’s gravity.',
   },
 };
@@ -63,9 +60,10 @@ const ART = {
   phy: (c, p) => ['Diagram: a satellite in orbit, with gravity pulling it toward Earth and its velocity pointing sideways', `<circle cx="180" cy="136" r="98" fill="none" stroke="#8d9399" stroke-width="2" stroke-dasharray="5 8"/><circle cx="180" cy="136" r="40" fill="${p}" stroke="${c}" stroke-width="3"/>${T(180, 142, 'Earth', 'text-anchor="middle"')}${arrow(180, 38, 298, 38, c, 4)}${arrow(180, 48, 180, 88, '#17191c', 4)}<circle cx="180" cy="38" r="11" fill="${c}"/>${T(306, 43, 'Velocity')}${T(192, 78, 'Gravity')}${T(276, 218, 'Path')}`],
 };
 
-const KEYS = Object.keys(SUBJECTS);
-const left = (k) => { const s = SUBJECTS[k], e = EXAMPLES[k]; return `<div class="page left" style="--p:${s.pastel};--c:${s.color}"><p class="chapter">${s.name}</p><h3>${s.ask}</h3><p class="lead">${e.lead}</p><ul>${e.points.map((x) => `<li><b>${x.key}</b> ${x.text}</li>`).join('')}</ul></div>`; };
-const right = (k) => { const s = SUBJECTS[k], [label, art] = ART[k](s.color, s.pastel); return `<div class="page right" style="--p:${s.pastel};--c:${s.color}"><svg viewBox="0 0 400 256" role="img" aria-label="${label}" font-family="Source Sans 3 Variable,sans-serif" font-size="16" font-weight="600" fill="#17191c">${art}</svg><div class="tip"><b>AP Tip</b><span>${EXAMPLES[k].tip}</span></div><button class="btn" data-a="subject" data-k="${k}" data-q="${s.ask}">Open this in the tutor</button></div>`; };
+const KEYS = ['bio', 'chem', 'env', 'psy', 'phy'], SUBJECTS = ALL;
+const ASK = { bio: ['How do enzymes lower activation energy?', '3.1'], chem: ['Why is water polar?', '2.7'], env: ['What causes algal blooms?', '8.5'], psy: ['What’s negative reinforcement?', '3.8'], phy: ['Why do satellites stay up?', '2.9'] };
+const left = (k) => { const s = SUBJECTS[k], e = EXAMPLES[k]; return `<div class="page left" style="--p:${s.pastel};--c:${s.color}"><p class="chapter">${s.name}</p><h3>${ASK[k][0]}</h3><p class="lead">${e.lead}</p><ul>${e.points.map((x) => `<li><b>${x.key}</b> ${x.text}</li>`).join('')}</ul></div>`; };
+const right = (k) => { const s = SUBJECTS[k], [label, art] = ART[k](s.color, s.pastel); return `<div class="page right" style="--p:${s.pastel};--c:${s.color}"><svg viewBox="0 0 400 256" role="img" aria-label="${label}" font-family="Source Sans 3 Variable,sans-serif" font-size="16" font-weight="600" fill="#17191c">${art}</svg><div class="tip"><b>On the exam</b><span>${EXAMPLES[k].tip}</span></div><button class="btn" data-a="subject" data-k="${k}" data-to="learn/${k}/${ASK[k][1]}">Open the full lesson</button></div>`; };
 
 export function openBook(root) {
   let now = 0, moving = null;

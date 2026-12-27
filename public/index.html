@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>APST science tutor</title>
-<meta name="claude:search" content="APST is an AI study site for five AP sciences: Biology, Chemistry, Environmental Science, Psychology and Physics 1. Students ask a tutor questions, review spaced-repetition flashcards, take graded quizzes, write free responses graded point by point, and work through a checklist for every unit. Textbook-style design with a white ground, one pastel color, one small interactive science toy per course, and a page-turning book of sample answers.">
-<meta name="description" content="Study for AP Biology, Chemistry, Environmental Science, Psychology or Physics 1. Ask a question, get an answer built around what earns points, then practice it with flashcards, quizzes and graded free responses.">
+<meta name="claude:search" content="APST is a free study guide for AP Biology, Chemistry, Environmental Science, Psychology, Physics 1, Physics 2, Physics C: Mechanics and Physics C: E&amp;M. Every College Board topic has a lesson with a picture, key words and common mistakes, and every unit has multiple-choice and free-response practice with answers students open when ready. Also exam dates, formats and score data, flashcards, and one small interactive toy per course.">
+<meta name="description" content="A free study guide for AP Biology, Chemistry, Environmental Science, Psychology and all four AP Physics exams. Clear lessons with pictures for every College Board topic, practice questions with answers, exam dates and score data.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="apst-ring.svg" type="image/svg+xml">
@@ -26,38 +26,33 @@
   <main>
     <header class="hero">
       <div>
-        <h1>Every AP science unit, one checklist at a time</h1>
-        <p>See what you need to know, check off what you’ve got, and ask the tutor about the rest.</p>
-        <form class="ask" data-f="hero">
-          <label class="vh" for="hero-q">Ask an AP science question</label>
-          <input id="hero-q" name="q" maxlength="1000" autocomplete="off" placeholder="Ask an AP science question">
-          <button class="send" aria-label="Ask"></button>
-        </form>
+        <h1>Everything to know for your AP science exam</h1>
+        <p>Clear lessons with pictures for every College Board topic, and practice questions with answers you open when you’re ready.</p>
+        <div class="acts"><button class="btn lg" data-a="start"><span class="out">Start studying</span><span class="inn">Open my courses</span></button><a class="btn lg line" href="#exams">See exam dates</a></div>
       </div>
       <div class="model"><div class="stage"><canvas role="img" aria-label="A model made of balls and sticks that you can turn"></canvas><p class="hint"></p></div><div class="shapes" role="group" aria-label="Choose a model"></div></div>
     </header>
     <ul id="covers" aria-label="Courses"></ul>
 
     <section class="band tour" id="tour">
-      <div class="intro"><h2>See how it answers</h2><p>One page from each course. Every answer gives the main idea, what earns credit, and how students lose the point.</p></div>
+      <div class="intro"><h2>See how it explains</h2><p>One page from each course. Every lesson gives the main idea, a picture, and how students lose the point.</p></div>
       <div id="sample"></div>
     </section>
 
     <section class="band tools">
-      <h2>Turn one question into a full study session</h2>
+      <h2>Four ways to get ready</h2>
       <div class="four">
-        <article><h3>Flashcards</h3><p>Make a set from any answer. Cards you miss return sooner, and cards you know return later.</p><div class="ex"><b>Active site</b><span>The pocket on an enzyme where the <mark>substrate binds</mark>.</span></div></article>
-        <article><h3>Quizzes</h3><p>Multiple choice on the unit you pick, marked as you go, with the reasoning behind each answer.</p><div class="ex opts2"><span>Glycolysis</span><span>Krebs cycle</span><span class="good">Electron transport chain</span></div></article>
-        <article><h3>Free response</h3><p>Write an answer and see which rubric points you earned and what was missing.</p><div class="ex"><b class="n">3 of 4 points</b><span>Missing: link the gradient to ATP synthase.</span></div></article>
-        <article><h3>Unit checklists</h3><p>Everything you need to know for each unit. Check off what you’ve got, and ask the tutor about the rest.</p><div class="ex ticks"><span class="on">Describe enzyme structure</span><span class="on">Explain chemiosmosis</span><span>Compare respiration and fermentation</span></div></article>
+        <article><h3>Lessons</h3><p>One page for each topic, in the College Board’s order. Check off each topic when you know it.</p><div class="ex ticks"><span class="on">3.1 Enzymes</span><span class="on">3.4 Photosynthesis</span><span>3.5 Cellular Respiration</span></div></article>
+        <article><h3>Practice questions</h3><p>Multiple choice and free response for every unit. The answer stays hidden until you ask for it.</p><div class="ex opts2"><span>Glycolysis</span><span>Krebs cycle</span><span class="good">Electron transport chain</span></div></article>
+        <article><h3>Flashcards</h3><p>Add the key words from any unit. Cards you miss return sooner, and cards you know return later.</p><div class="ex"><b>Active site</b><span>The pocket on an enzyme where the <mark>substrate binds</mark>.</span></div></article>
+        <article><h3>Exam facts</h3><p>The date, start time, number of questions and share of students who got each score.</p><div class="ex"><b>AP Biology</b><span>May 3, 2027, 12 p.m.</span><span>66 questions in 3 hours</span></div></article>
       </div>
-      <p class="fine">The examples on this page are samples.</p>
-    </section>
+          </section>
 
     <section class="band" id="courses">
-      <h2>Five courses, unit by unit</h2>
-      <table><thead><tr><th scope="col">Course</th><th scope="col">Units</th><th scope="col">Largest unit</th><th scope="col">2027 exam</th></tr></thead><tbody></tbody></table>
-      <p class="fine">Units, multiple-choice weights and exam dates are from the College Board, checked December 26, 2026.</p>
+      <h2>Eight exams, unit by unit</h2>
+      <div class="put"></div>
+      <p class="fine">Units, exam dates and scores are from the College Board, checked December 27, 2026. <a href="#exams">See all the exam facts</a></p>
     </section>
 
     <section class="band ap" id="what-is-ap">

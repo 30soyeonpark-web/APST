@@ -1,5 +1,4 @@
 // One small science toy per course. Move the mouse over it, click it, or drag it.
-// Each toy shows the idea behind that course's sample question.
 import { sound } from './chime.js';
 import { ballShade } from './model.js';
 
@@ -236,12 +235,33 @@ const KINDS = {
       },
     };
   },
+
+  // Field lines around charges. Click to add a charge; each one bends the arrows around it.
+  phyem(s) {
+    let q = [{ x: s.w * 0.36, y: s.floor * 0.5, v: 1 }, { x: s.w * 0.64, y: s.floor * 0.5, v: -1 }], next = 1;
+    s.hint('Click to add a charge');
+    return {
+      tap(p) { q = [...q, { x: p.x, y: clamp(p.y, 16, s.floor), v: next }].slice(-5); s.hint(next > 0 ? 'Arrows point away from positive' : 'Arrows point toward negative'); sound('tap', next > 0 ? 5 : 1); next = -next; },
+      step() {},
+      paint(g, t) {
+        const gap = clamp(s.w / 15, 22, 34), all = s.mouse ? [...q, { ...s.mouse, v: next }] : q;
+        for (let x = gap / 2; x < s.w; x += gap) for (let y = gap / 2; y < s.h; y += gap) {
+          let ex = 0, ey = 0; for (const c of all) { const dx = x - c.x, dy = y - c.y, r = Math.hypot(dx, dy) + 6; ex += (c.v * dx) / r ** 3; ey += (c.v * dy) / r ** 3; }
+          const m = Math.hypot(ex, ey) || 1, a = Math.atan2(ey, ex), l = gap * 0.34, k = clamp(m * 2600, 0.14, 0.95);
+          g.save(); g.translate(x, y); g.rotate(a); g.globalAlpha = k; g.strokeStyle = s.deep; g.lineWidth = 2; g.lineCap = 'round'; g.beginPath(); g.moveTo(-l, 0); g.lineTo(l, 0); g.moveTo(l - 4, -3.5); g.lineTo(l, 0); g.lineTo(l - 4, 3.5); g.stroke(); g.restore();
+        }
+        for (const c of all) { const r = 15 + Math.sin(t * 2 + c.x) * 0.6; s.ball(c.x, c.y, r, c.v > 0 ? '#c2574a' : '#3d7ea6'); s.text(c.v > 0 ? '+' : '−', c.x, c.y + 1, 19, '#fff'); }
+      },
+    };
+  },
 };
+// Every course opens with a toy. Some physics courses share one.
+export const TOY_OF = (k) => { const t = { phy2: 'phyem', phycm: 'phy' }[k] ?? k; return [t, TOY_LABELS[t]]; };
 
 const seen = new IntersectionObserver((all) => all.forEach((x) => { x.target.live = x.isIntersecting; if (x.isIntersecting) x.target.wake?.(); }));
 
 export const toyHTML = (k, what) => `<div class="toy" data-toy="${k}"><button aria-label="${what}"><canvas></canvas></button><p class="hint" aria-live="off"></p></div>`;
-export const TOY_LABELS = { bio: 'Divide a cell', chem: 'Flip the charge near the water molecules', env: 'Add fertilizer to the pond', psy: 'Buckle the seat belt', phy: 'Launch a satellite' };
+export const TOY_LABELS = { bio: 'Divide a cell', chem: 'Flip the charge near the water molecules', env: 'Add fertilizer to the pond', psy: 'Buckle the seat belt', phy: 'Launch a satellite', phyem: 'Add an electric charge' };
 
 export function mount(el, deep) {
   const button = el.querySelector('button'), canvas = el.querySelector('canvas'), note = el.querySelector('.hint'), g = canvas.getContext('2d');
