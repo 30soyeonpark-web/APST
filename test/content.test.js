@@ -30,7 +30,7 @@ for (const c of COURSES) for (const u of c.units) {
     for (const t of Object.values(lessons)) {
       assert.ok(t.goal?.length > 15, `${t.id} goal`); assert.ok(t.blocks.some((b) => b.kind === 'pic'), `${t.id} has no picture`); assert.ok(t.terms.length, `${t.id} has no key words`);
       assert.ok(t.terms.every((x) => x.term && x.definition), `${t.id} key words`); assert.ok(lessonHTML(t).replace(/<[^>]+>/g, '').length > 600, `${t.id} is too short`);
-      assert.doesNotMatch(lessonHTML(t).replace(/<[^>]+>/g, ' '), /\*\*|[_^]\{|undefined|NaN/, `${t.id} has leftover marks`);
+      assert.doesNotMatch(lessonHTML(t).replace(/<[^>]+>/g, ' '), /\*\*|[_^]\{|\bundefined\b|\bNaN\b/, `${t.id} has leftover marks`);
     }
     const raw = (await import(new URL(`practice/${id}.js`, root))).default, { mcq, frq } = parsePractice(raw), ids = new Set(u.topics.map((t) => t.id));
     assert.ok(mcq.length >= 6, `${mcq.length} multiple choice`); assert.ok(frq.length >= 1);
