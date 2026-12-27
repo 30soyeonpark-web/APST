@@ -75,7 +75,7 @@ function learn() {
 }
 
 /* ---------- Practice ---------- */
-const L = 'ABCDE';
+const L = 'ABCDEFGHIJ'; // psychology free response has 6 parts
 const topicLink = (id) => { const t = allTopics().find((x) => x.id === id); return t ? `<a href="#learn/${S.subject}/${id}">${id} ${esc(t.title)}</a>` : ''; };
 function practice() {
   const k = S.subject, n = Number(ui.at[1]) || ui.unit || sub().units[0].n, kind = ui.at[2] === 'frq' ? 'frq' : 'mcq', data = load('practice', k, n);
@@ -98,7 +98,7 @@ function practice() {
 }
 
 /* ---------- Exam facts ---------- */
-const pc = (v) => `${v.toFixed(1).replace(/\.0$/, '')}%`;
+const pc = (v) => `${v.toFixed(1)}%`;
 const examRows = () => Object.entries(SUBJECTS).map(([k, s]) => `<tr><th scope="row"><div>${swatch(k)}<a href="#exams/${k}">${esc(s.name)}</a></div></th><td data-l="Units">${s.units.length}</td><td data-l="2027 exam">${date(s.exam.date, { weekday: 'short', month: 'long', day: 'numeric' })}, ${s.exam.time}</td><td data-l="Questions">${s.exam.mcq + s.exam.frq}</td><td data-l="Got a 3 or higher">${pc(s.scores[5])}</td></tr>`).join('');
 const examTable = () => `<table class="courses"><thead><tr><th scope="col">Course</th><th scope="col">Units</th><th scope="col">2027 exam</th><th scope="col">Questions</th><th scope="col">Got a 3 or higher in 2026</th></tr></thead><tbody>${examRows()}</tbody></table>`;
 function exams() {
@@ -140,7 +140,7 @@ function cards() {
 }
 const cardRows = () => {
   const q = ui.search.toLowerCase(), list = S.cards.filter((c) => c.subject === S.subject && (!q || (c.term + c.definition).toLowerCase().includes(q)));
-  return list.map((c) => `<li><b>${esc(c.term)}</b><span>${esc(c.definition)}</span><span>${c.due > Date.now() ? `In ${plural(Math.max(1, Math.ceil((c.due - Date.now()) / 864e5)), 'day')}` : 'Ready'}</span><button class="x" data-a="del-card" data-id="${c.id}" aria-label="Delete ${esc(c.term)}">${icon('trash', 19)}</button></li>`).join('') || '<li>No cards match that search.</li>';
+  return list.map((c) => `<li><b>${esc(c.term)}</b><span>${esc(c.definition)}</span><span>${c.due > Date.now() ? `In ${plural(Math.max(1, Math.ceil((c.due - Date.now()) / 864e5)), 'day')}` : 'Ready'}</span><button class="x" data-a="del-card" data-id="${c.id}" aria-label="Delete ${esc(c.term)}">${icon('trash', 19)}</button></li>`).join('') || `<li>${q ? 'No cards match that search.' : 'No cards yet. Choose a unit above to add its key words.'}</li>`;
 };
 
 /* ---------- About and privacy ---------- */
@@ -189,6 +189,7 @@ function draw() {
 }
 function go(v) { if (location.hash === `#${v}`) route(); else location.hash = v; }
 function route() {
+  if ($('#picker').open) $('#picker').close(); // the back button leaves the course list too
   const hash = location.hash.slice(1), [v, ...at] = hash.split('/');
   if (Object.hasOwn(MOVED, v)) return swap(MOVED[v]);
   if (Object.hasOwn(VIEWS, v) || Object.hasOwn(AUTH, v)) {

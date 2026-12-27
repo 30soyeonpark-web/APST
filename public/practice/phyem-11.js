@@ -25,7 +25,7 @@ q 11.8 | A capacitor charges through a resistor. When is the current half of its
 - t = RC
 - t = RC/2
 - t = 2RC
-= I = I₀e^(−t/RC) = ½I₀ gives t = RC ln 2.
+= I = I₀e^{−t/RC} = ½I₀ gives t = RC ln 2.
 
 q 11.8 | A battery charges a capacitor through a resistor until it’s full. How much of the battery’s energy ends up as heat?
 + Half
@@ -39,7 +39,7 @@ q 11.8 | Which graph is a straight line for a discharging capacitor?
 - q against t
 - q against 1/t
 - q² against t
-= q = Q₀e^(−t/RC), so ln q = ln Q₀ − t/RC. Its slope is −1/RC.
+= q = Q₀e^{−t/RC}, so ln q = ln Q₀ − t/RC. Its slope is −1/RC.
 
 f 11.5, 11.8 | Two paths and a capacitor (Mathematical Routines)
 A battery of emf ε is in series with a resistor R. After it, two branches are in parallel: a resistor 2R, and an uncharged capacitor C. The switch closes at t = 0.
@@ -54,8 +54,8 @@ a 1 | Find the final charge on the capacitor.
 a 3 | After a long time, the switch is opened at a new t = 0. Write a differential equation for q and solve it.
 * q/C = (2R)I with I = −dq/dt
 * Separates and integrates
-* q = (2Cε/3)e^(−t/2RC)
-= The capacitor discharges through only the 2R resistor. dq/dt = −q/(2RC), so q = (2Cε/3)e^(−t/(2RC)).
+* q = (2Cε/3)e^{−t/2RC}
+= The capacitor discharges through only the 2R resistor. dq/dt = −q/(2RC), so q = (2Cε/3)e^{−t/(2RC)}.
 a 1 | Is the time constant for charging longer or shorter than 2RC? Explain without a full derivation.
 * Shorter, because the capacitor sees R and 2R in parallel, 2R/3
 = Shorter. While charging, the resistance the capacitor sees is R and 2R in parallel, which is 2R/3, less than 2R.

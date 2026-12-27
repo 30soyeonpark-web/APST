@@ -1,33 +1,23 @@
 # APST
 
-An AI study site for AP Biology, Chemistry, Environmental Science, Psychology and Physics 1: tutor, flashcards, quizzes, FRQ grading, unit checklists and streaks.
+A free study guide for AP Biology, Chemistry, Environmental Science, Psychology, Physics 1, Physics 2, Physics C: Mechanics and Physics C: E&M. Every topic on the College Board's official unit lists has a lesson with diagrams, worked examples, key words and common mistakes. Every unit has practice questions with answers students can show or hide.
 
-It is plain HTML, CSS and JavaScript in `public/`, plus two small server functions in `api/`. `ai.js` keeps the AI key private, and `config.js` tells the page what is switched on. There is no build step.
+It is plain HTML, CSS and JavaScript in `public/`, plus one small server function, `api/config.js`, that tells the page whether accounts are on. There is no build step, no AI and nothing to pay for.
 
 ## Run it on your computer
 
 You need [Node.js](https://nodejs.org) 22 or newer.
 
 ```bash
-npm install
+node dev-server.js
 ```
 
-```bash
-cp .env.example .env.local   # then paste your ANTHROPIC_API_KEY into .env.local
-```
-
-```bash
-node --env-file=.env.local dev-server.js
-```
-
-Open http://localhost:3000. Without a key, everything works except the AI features.
+Open http://localhost:3000.
 
 ## Put it on your own domain
 
-1. Create an Anthropic API key at https://platform.claude.com and set a monthly spend limit there.
-2. Put this folder in a GitHub repository and import it at https://vercel.com/new. Leave the build settings as they are.
-3. In the Vercel project, open Settings, then Environment Variables, and add `ANTHROPIC_API_KEY`. Redeploy.
-4. In Settings, then Domains, add the domain you bought and copy the DNS records it shows to your domain registrar.
+1. Import this repository at https://vercel.com/new. Leave the build settings as they are.
+2. In Settings, then Domains, add the domain you bought and copy the DNS records it shows to your domain registrar.
 
 ## Turn on accounts
 
@@ -44,32 +34,19 @@ Accounts run on [Supabase](https://supabase.com), which stores passwords safely 
 
 The Google and Apple buttons appear by themselves once each one is switched on in Supabase. Email sign-up accepts only the addresses listed in `EMAIL_DOMAINS` in `public/js/auth.js`.
 
-## Limits that control your bill
-
-| Variable | Default | What it does |
-|---|---|---|
-| `DAILY_LIMIT_PER_PERSON` | no limit | AI requests per student per day. If you set one, students see how many are left. Counted by account, or by internet address while accounts are off. |
-| `DAILY_LIMIT_TOTAL` | 300 | AI requests per day for the whole site |
-| `FREE_AI` | tests only | `on` tries Cloudflare's free daily AI before Claude; `off` never uses it. The code that runs on Cloudflare is `cloudflare/worker.js`. |
-| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | none | Makes the counts exact while accounts are off. Without them, counts reset whenever the host restarts the function. With accounts on, Supabase keeps exact counts. |
-| `APST_MODEL` | see `api/ai.js` | Which Claude model answers |
-
-The spend limit in the Anthropic Console is the only hard stop. Always set it.
-
 ## Change things
 
-- Units, exam dates, starter cards, quizzes and FRQs: `public/js/content.js`. Update the exam dates each autumn.
-- How the tutor writes and grades: `public/js/prompts.js`
-- Colors and layout: `public/style.css`. Course colors are in `public/js/content.js`.
+- Units, topics, exam dates, exam format and score data: `public/js/syllabus.js`. Update the dates and scores each autumn from the College Board pages listed there.
+- Lessons: `public/lessons/<course>-<unit>.js`. Practice questions: `public/practice/<course>-<unit>.js`. The writing format is explained at the top of `public/js/lesson.js`.
+- Colors and layout: `public/style.css`
 - Logo and icons: `public/js/art.js` and `public/apst-ring.svg`. Sounds: `public/js/chime.js`
-- Unit checklists (what students need to know): `public/js/checklists.js`
 - The interactive science toys: `public/js/toys.js`. The model on the front page: `public/js/model.js`. The sample book: `public/js/book.js`
 - Privacy page: `privacy` in `public/js/app.js`
 
-Run `npm test` after a change.
+Run `npm test` after a change. It checks that every topic has a lesson with a picture and key words, that every question has four different choices and an explanation, and that labels fit inside their diagrams.
 
 ## Notes
 
 With accounts on, progress is saved to the student's account and follows them between devices. With accounts off, it stays in their browser.
 
-AP® and Advanced Placement® are trademarks registered by the College Board, which is not affiliated with, and does not endorse, this site.
+The lessons and questions are original. AP® and Advanced Placement® are trademarks registered by the College Board, which is not affiliated with, and does not endorse, this site.

@@ -50,8 +50,8 @@ a 2 | Derive an expression for the potential on the axis.
 = V = ∫k dq/r, and r = √(x² + R²) is the same for all of the ring, so V = kQ/√(x² + R²).
 a 2 | Use it to derive the electric field on the axis.
 * E = −dV/dx
-* kQx/(x² + R²)^(3/2)
-= E = −dV/dx = kQx/(x² + R²)^(3/2), along the axis.
+* kQx/(x² + R²)^{3/2}
+= E = −dV/dx = kQx/(x² + R²)^{3/2}, along the axis.
 a 2 | An electron (mass m, charge −e) is released from rest a very small distance x from the center. Show that its motion is simple harmonic.
 * For x much smaller than R, E ≈ kQx/R³
 * F = −(keQ/R³)x, proportional to −x

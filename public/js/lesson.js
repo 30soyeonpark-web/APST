@@ -1,11 +1,11 @@
 // Turns the plain-text lesson and practice files into pages.
 //
-// Lessons (lessons/<course>-<unit>.txt)
+// Lessons (lessons/<course>-<unit>.js)
 //   # 1.1 | what the student should be able to do     starts a topic
 //   ## Heading      - bullet      = equation | what it means      : key term | definition
 //   ! common mistake      * exam tip      ? worked example, with its steps on the next lines
 //   @fig @graph @table @flow @cycle @bars             a picture, which ends at an empty line
-// Practice (practice/<course>-<unit>.txt)
+// Practice (practice/<course>-<unit>.js)
 //   q 1.1 | question   + right answer   - wrong answer   = why
 //   f 1.1, 1.2 | title   (scenario lines)   a 2 | task   * what earns a point   = full answer
 // In any text: **bold**, _{subscript} and ^{superscript}.

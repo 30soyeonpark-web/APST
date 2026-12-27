@@ -32,7 +32,7 @@ q 2.9 | A cart coasts with only a drag force −bv acting on it. Which describes
 - It decreases at a constant rate
 - It stays constant
 - It stops at once after a time m/b
-= m dv/dt = −bv gives v = v₀e^(−bt/m), an exponential decay.
+= m dv/dt = −bv gives v = v₀e^{−bt/m}, an exponential decay.
 
 q 2.10 | A car speeds up as it goes around a circular track. Where does its acceleration point?
 + Partly toward the center and partly forward
@@ -51,11 +51,11 @@ a 2 | Write a differential equation for the ball’s speed, and find its termina
 a 3 | Solve the equation for speed as a function of time.
 * Separates variables
 * Integrates with correct limits
-* v = (mg/b)(1 − e^(−bt/m))
-= dv/(g − bv/m) = dt. Integrating from 0 gives −(m/b) ln(1 − bv/mg) = t. So v = (mg/b)(1 − e^(−bt/m)).
+* v = (mg/b)(1 − e^{−bt/m})
+= dv/(g − bv/m) = dt. Integrating from 0 gives −(m/b) ln(1 − bv/mg) = t. So v = (mg/b)(1 − e^{−bt/m}).
 a 1 | Describe the graph of acceleration against time.
 * Starts at g and falls exponentially toward zero
-= a = ge^(−bt/m). It starts at g and curves down toward zero.
+= a = ge^{−bt/m}. It starts at g and curves down toward zero.
 a 2 | A ball of the same size but twice the mass is dropped. Compare its terminal speed and the time it takes to get near it.
 * Terminal speed is 2 times as large
 * m/b is 2 times as long

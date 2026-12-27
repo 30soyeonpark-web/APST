@@ -170,3 +170,4 @@ thead{display:none}tr{display:grid;gap:4px;padding:16px 0;border-bottom:1px soli
 @media(max-width:1240px){.lesson{grid-template-columns:minmax(0,1fr)}.toc{display:none}}
 @media(max-width:900px){.examgrid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.read{font-size:16px}.words dl div{grid-template-columns:minmax(0,1fr)}.pic{padding:12px 8px}.seg2{width:100%}.seg2 a{flex:1;justify-content:center;padding:0 8px}.facts div{grid-template-columns:112px minmax(0,1fr);gap:12px}.data tbody th{padding-bottom:2px}.hero .acts .btn{flex:1 1 100%}.barset div{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}.barset i{grid-column:1/-1;grid-row:2}}
+.hero .acts{margin-top:clamp(20px,2vw,30px)}
