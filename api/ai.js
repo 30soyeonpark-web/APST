@@ -111,10 +111,10 @@ export async function POST(request) {
     return fail(503, 'busy', 'The tutor is having trouble right now. Try again in a minute.');
   }
 
-  const started = Date.now(), testing = request.headers.get('x-apst-test') === 'free';
+  const started = Date.now(), testing = request.headers.get('x-apst-test');
   if (FREE !== 'off' && (testing || FREE === 'on')) {
     try {
-      const free = await askFree(request, task, req);
+      const free = await askFree(request, task, req, testing || undefined);
       return reply(200, { result: free.result, ...left, ...(testing && { usage: free.usage, ms: Date.now() - started }) });
     } catch (e) {
       // Out of free credit, too many at once, or a bad answer: Claude takes over.

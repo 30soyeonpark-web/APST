@@ -11,6 +11,7 @@ const mock = createServer(async (req, res) => {
 await new Promise((r) => mock.listen(0, r));
 test.after(() => mock.close());
 process.env.ANTHROPIC_BASE_URL = `http://127.0.0.1:${mock.address().port}`;
+process.env.FREE_AI_URL = `${process.env.ANTHROPIC_BASE_URL}/free`;
 process.env.DAILY_LIMIT_PER_PERSON = '4';
 delete process.env.ANTHROPIC_API_KEY;
 const { POST, GET: LEFT } = await import('../api/ai.js');
@@ -49,25 +50,26 @@ test('the free AI answers first and Claude takes over when it fails', async () =
   const { askFree } = await import('../api/_free.js');
   const say = (content, finish_reason = 'stop') => ({ choices: [{ finish_reason, message: { content } }], usage: { total_tokens: 5 } });
   const req = new Request('http://apst.test', { headers: { 'x-vercel-oidc-token': 'tok' } });
-  const input = { system: 'S', schema: { type: 'object' }, messages: [{ role: 'user', content: 'Why?' }] };
-  process.env.AI_GATEWAY_URL = process.env.ANTHROPIC_BASE_URL;
+  const input = { system: 'S', schema: { type: 'object', properties: { lead: { type: 'string' } } }, messages: [{ role: 'user', content: 'Why?' }] };
   next = { body: say('{"lead":"Free"}') };
   assert.deepEqual((await askFree(req, 'tutor', input)).result, { lead: 'Free' });
-  const sent = seen.at(-1); assert.equal(sent.url, '/v1/chat/completions'); assert.equal(sent.headers.authorization, 'Bearer tok'); assert.equal(sent.body.messages[0].role, 'system');
+  const sent = seen.at(-1); assert.equal(sent.url, '/free'); assert.equal(sent.headers.authorization, 'Bearer tok'); assert.equal(sent.body.messages[0].role, 'system');
   await assert.rejects(askFree(new Request('http://apst.test'), 'tutor', input), /no sign-in/);
   next = { body: say('{"lead":', 'length') }; await assert.rejects(askFree(req, 'tutor', input), /stopped/);
-  next = { status: 402, body: { error: { type: 'insufficient_funds', message: 'empty' } } }; await assert.rejects(askFree(req, 'tutor', input), /402 insufficient_funds/);
+  next = { body: say('{"lead":4}') }; await assert.rejects(askFree(req, 'tutor', input), /wrong format/);
+  next = { status: 502, body: { error: 'daily allowance used' } }; await assert.rejects(askFree(req, 'tutor', input), /502 daily/);
 
-  process.env.FREE_AI = 'on'; delete process.env.DAILY_LIMIT_PER_PERSON; process.env.AI_GATEWAY_API_KEY = 'k';
+  process.env.FREE_AI = 'on'; delete process.env.DAILY_LIMIT_PER_PERSON;
   const { POST: ON, GET: NONE } = await import('../api/ai.js?free');
-  const go = (h = {}) => ON(new Request('http://apst.test/api/ai', { method: 'POST', headers: { host: 'apst.test', 'x-real-ip': '7.7.7.7', ...h }, body: JSON.stringify(ask) }));
-  next = { body: say('{"lead":"Free"}') }; assert.deepEqual(await (await go()).json(), { result: { lead: 'Free' } });
+  const go = (h = {}) => ON(new Request('http://apst.test/api/ai', { method: 'POST', headers: { host: 'apst.test', 'x-real-ip': '7.7.7.7', 'x-vercel-oidc-token': 'tok', ...h }, body: JSON.stringify(ask) }));
+  const whole = { title: 't', unit: 1, lead: 'Free', points: [], steps: [], diagram: { type: 'none', title: '', nodes: [], columns: [], xLabel: '', yLabel: '', series: [] }, tip: '' };
+  next = { body: say(JSON.stringify(whole)) }; assert.deepEqual(await (await go()).json(), { result: whole });
   next = { body: { ...msg('end_turn', '{"lead":"Claude"}') } }; // no choices, so the free attempt fails
   assert.deepEqual(await (await go()).json(), { result: { lead: 'Claude' } }); assert.match(seen.at(-1).url, /messages/);
   assert.equal((await (await go({ 'x-apst-test': 'free' })).json()).code, 'free_failed');
   for (let i = 0; i < 30; i++) assert.equal((await go()).status, 200); // no limit per student
   assert.deepEqual(await (await NONE(new Request('http://apst.test/api/ai'))).json(), {});
-  delete process.env.AI_GATEWAY_API_KEY; delete process.env.FREE_AI;
+  delete process.env.FREE_AI;
 });
 test('spaced repetition always moves forward', () => {
   assert.deepEqual(gaps({ gap: 0 }), [0, 1, 3, 7]);
@@ -119,4 +121,22 @@ test('every unit of every course has a checklist', async () => {
     assert.equal(CHECKLISTS[k].length, s.units.length);
     for (const u of CHECKLISTS[k]) { assert.ok(u.length >= 6); assert.equal(new Set(u.map((x) => x.topic)).size, u.length); assert.ok(u.every((x) => x.topic && x.goal)); }
   }
+});
+
+test('the Cloudflare worker accepts only requests signed for the live site', async () => {
+  const { problem, default: worker } = await import('../cloudflare/worker.js');
+  const pair = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
+  const jwk = { ...await crypto.subtle.exportKey('jwk', pair.publicKey), kid: 'k1' }, real = globalThis.fetch;
+  globalThis.fetch = async (u) => Response.json(String(u).endsWith('configuration') ? { jwks_uri: 'https://oidc.vercel.com/.well-known/jwks' } : { keys: [jwk] });
+  const enc = (o) => Buffer.from(JSON.stringify(o)).toString('base64url'), now = Date.now() / 1000;
+  const good = { iss: 'https://oidc.vercel.com', aud: 'https://vercel.com/30soyeonpark-web', owner: '30soyeonpark-web', project: 'apst', environment: 'production', nbf: now - 5, exp: now + 60 };
+  const sign = async (c) => { const t = `${enc({ alg: 'RS256', kid: 'k1' })}.${enc(c)}`; return `${t}.${Buffer.from(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', pair.privateKey, Buffer.from(t))).toString('base64url')}`; };
+  try {
+    const t = await sign(good); assert.equal(await problem(t), null);
+    assert.equal(await problem(`${t.split('.')[0]}.${enc({ ...good, exp: now + 9e9 })}.${t.split('.')[2]}`), 'bad signature');
+    for (const bad of [{ iss: 'https://evil.test' }, { owner: 'x' }, { project: 'x' }, { environment: 'preview' }, { aud: 'x' }, { exp: now - 1 }]) assert.notEqual(await problem(await sign({ ...good, ...bad })), null, JSON.stringify(bad));
+    assert.equal(await problem(''), 'unreadable token');
+    const post = (tok, model) => worker.fetch(new Request('https://w.test', { method: 'POST', headers: { authorization: `Bearer ${tok}` }, body: JSON.stringify({ model }) }), { AI: { run: async () => ({ ok: 1 }) } });
+    assert.equal((await post('x', '@cf/openai/gpt-oss-120b')).status, 401); assert.equal((await post(t, 'other')).status, 400); assert.equal((await post(t, '@cf/openai/gpt-oss-120b')).status, 200);
+  } finally { globalThis.fetch = real; }
 });

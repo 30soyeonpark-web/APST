@@ -50,8 +50,7 @@ The Google and Apple buttons appear by themselves once each one is switched on i
 |---|---|---|
 | `DAILY_LIMIT_PER_PERSON` | no limit | AI requests per student per day. If you set one, students see how many are left. Counted by account, or by internet address while accounts are off. |
 | `DAILY_LIMIT_TOTAL` | 300 | AI requests per day for the whole site |
-| `FREE_AI` | tests only | `on` tries Vercel's free monthly AI credit before Claude; `off` never uses it. Don't buy AI credit on Vercel: that ends the free credit. |
-| `FREE_AI_MODEL` | see `api/_free.js` | Which model the free credit pays for. It must be on https://vercel.com/ai-gateway/models?freeTier=true |
+| `FREE_AI` | tests only | `on` tries Cloudflare's free daily AI before Claude; `off` never uses it. The code that runs on Cloudflare is `cloudflare/worker.js`. |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | none | Makes the counts exact while accounts are off. Without them, counts reset whenever the host restarts the function. With accounts on, Supabase keeps exact counts. |
 | `APST_MODEL` | see `api/ai.js` | Which Claude model answers |
 
