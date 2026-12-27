@@ -31,7 +31,7 @@ Normal, N | Away from a surface, at a right angle to it
 Tension, T | Along a rope, away from the object
 Friction, f | Along the surface, against sliding
 Spring, Fₛ | Back toward the relaxed position
-@fig 400 210 A box on a ramp
+@fig 400 218 A box on a ramp
 f s M20 180H200V80Z
 f b M108 131L149 108L169 143L128 166Z
 o 310 100 5 K

@@ -193,7 +193,7 @@ A **capacitor** is two conductors with a gap between them. It stores charge and 
 @fig 390 180 A charged parallel-plate capacitor
 r 60 40 220 12 p
 r 60 120 220 12 b
-t 170 32 +Q
+t 170 28 +Q
 t 170 154 −Q
 a 90 56 90 116 K
 a 130 56 130 116 K
