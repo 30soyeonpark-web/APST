@@ -58,8 +58,8 @@ o 100 100 50 w
 o 100 100 22 w
 o 100 100 9 p
 o 122 100 5 b
-t 136 88 n=1
-t 100 45 n=2
+t 136 84 n=1
+t 100 66 n=2
 t 100 28 n=3
 tl 210 56 nucleus: + charge
 tl 210 84 only some orbits allowed

@@ -69,8 +69,8 @@ o 300 40 10 o
 l 104 138 294 46 B 2
 t 84 92 r
 t 166 26 v
-t 250 100 same shortest distance,
-t 250 118 so L is the same
+t 290 112 same shortest distance,
+t 290 130 so L is the same
 t 70 160 point
 
 **Angular impulse** is torque times time, and it changes angular momentum:
@@ -164,7 +164,8 @@ a 50 90 50 52 G
 a 350 112 350 172 R
 tl 62 84 far: slow,
 tl 62 100 high U
-tl 240 150 near: fast, low U
+tl 236 134 near: fast,
+tl 236 150 low U
 @table Quantity | Circular orbit | Elliptical orbit
 Total energy | Constant | Constant
 Angular momentum | Constant | Constant
