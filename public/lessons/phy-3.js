@@ -62,7 +62,7 @@ Triangle: ½(4)(20) = 40. Rectangle: 4 × 20 = 80
 = ΔU_{g} = mgΔy | near a planet’s surface
 = Uₛ = ½k(Δx)² | for an ideal spring
 = U_{g} = −G m₁m₂ ÷ r | anywhere, with U = 0 very far away
-@fig 400 170 Only height matters, not the path
+@fig 400 180 Only height matters, not the path
 f g M40 150H360V60L40 150Z
 a 60 134 340 54 O
 a 372 150 372 62 B
