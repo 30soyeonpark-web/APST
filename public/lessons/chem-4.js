@@ -80,6 +80,7 @@ t 310 162 4 H₂O + 1 O₂
 ? A box has 3 N₂ and 6 H₂. After N₂ + 3 H₂ → 2 NH₃, what’s in the box?
 6 H₂ can react with 2 N₂ and make 4 NH₃.
 4 NH₃ and 1 N₂ left over
+The coefficients can be read as molecules or as moles. The box above shows both reactants in the ratio that was mixed, not the ratio that reacts.
 ! Draw H₂ as two joined atoms, not two loose ones. And show leftovers.
 : Conservation of mass | Atoms aren’t created or destroyed in a chemical reaction.
 
@@ -205,6 +206,7 @@ Water can act as an acid **or** a base, which is called **amphiprotic** (or amph
 ? In HF + H₂O ⇌ F⁻ + H₃O⁺, name each acid and base.
 HF gives H⁺: acid. Its conjugate base is F⁻.
 H₂O takes H⁺: base. Its conjugate acid is H₃O⁺.
+**Strength works in opposite pairs:** the stronger an acid, the weaker its conjugate base. Cl⁻ is such a weak base that it does nothing in water, because HCl is a strong acid.
 ! A conjugate acid always has one more H and a charge one higher. The conjugate base of H₂PO₄⁻ is HPO₄²⁻, not PO₄³⁻.
 : Brønsted-Lowry acid | A substance that gives a proton (H⁺).
 : Brønsted-Lowry base | A substance that takes a proton.
