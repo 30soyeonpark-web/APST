@@ -1,5 +1,6 @@
 import { SUBJECTS, PHYSICS } from './content.js';
 import { CHECKED, SOURCES } from './syllabus.js';
+import { pastOf, typesOf, filterPast, groupsOf, needsRetry, tally, RETRY, SAMPLE } from './past.js';
 import { inline, lessonHTML, parseLessons, parsePractice } from './lesson.js';
 import { icon, logo, mark } from './art.js';
 import { play, change, isPlaying, sound, quiet, hush } from './chime.js';
@@ -7,7 +8,7 @@ import { toyHTML, mount, TOY_OF } from './toys.js';
 import { openBook } from './book.js';
 import { MODELS, mountModel } from './model.js';
 import { account, start, withProvider, logIn, signUp, sendReset, setPassword, logOut, deleteAccount } from './auth.js';
-import { S, save, wipe, studied, streak, dayKey, daysTo, setSubject, addCards, gaps, rate, isDone, setDone } from './store.js';
+import { S, save, wipe, studied, streak, dayKey, daysTo, setSubject, addCards, gaps, rate, isDone, setDone, setTried } from './store.js';
 
 const swatch = (k) => `<i class="swatch" style="background:${SUBJECTS[k].pastel}"></i>`;
 const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)];
@@ -20,7 +21,7 @@ const unitName = (n) => unitOf(n)?.title;
 const NAV = [['home', 'Units', 'book'], ['practice', 'Practice', 'quiz'], ['cards', 'Cards', 'cards'], ['exams', 'Exam facts', 'info']];
 
 // What is on screen right now. Nothing here needs to outlive the visit.
-const ui = { view: '', at: [], review: null, drafts: {}, picks: {}, shown: {}, search: '', pending: '', form: {}, next: '' };
+const ui = { view: '', at: [], review: null, drafts: {}, picks: {}, shown: {}, search: '', pending: '', form: {}, next: '', past: { year: 0, unit: 0, show: 'all', type: '' }, picked: '' };
 let ready = false, broken = '', selection = '';
 const top0 = () => scrollTo({ top: 0, behavior: 'instant' });
 const bar = (pct) => `<i class="bar"><i style="width:${pct}%"></i></i>`;
@@ -63,7 +64,8 @@ function learn() {
     <div class="unit-top"><div><p class="sub">${esc(sub().name)}, Unit ${n}</p><h1 tabindex="-1">${esc(u.title)}</h1><p class="sub">${u.weight} of the multiple-choice section</p></div><a class="btn" href="#practice/${k}/${n}">${icon('quiz', 22)}Practice this unit</a></div>
     <div class="tally" aria-live="polite">${bar((d / u.topics.length) * 100)}<b>${d === u.topics.length ? 'You’ve finished this unit' : `${d} of ${u.topics.length} topics done`}</b></div>
     ${data ? `<ol class="checks">${u.topics.map((t) => `<li class="${isDone(k, t.id) ? 'on' : ''}"><input type="checkbox" id="tick-${t.id}" data-topic="${t.id}" aria-label="I know ${esc(t.title)}" ${isDone(k, t.id) ? 'checked' : ''}><a href="#learn/${k}/${t.id}"><b>${t.id} ${esc(t.title)}</b><span>${inline(data[t.id]?.goal ?? '')}</span></a></li>`).join('')}</ol>
-    ${terms ? `<section class="next"><p><b>${terms} key words in this unit</b><br>Turn them into flashcards.</p><button class="btn line" data-a="unit-cards" data-u="${n}">Add to my cards</button></section>` : ''}` : loading('lessons', k, n)}
+    ${terms ? `<section class="next"><p><b>${terms} key words in this unit</b><br>Turn them into flashcards.</p><button class="btn line" data-a="unit-cards" data-u="${n}">Add to my cards</button></section>` : ''}
+    <section class="next"><p><b>${plural(unitPast(k, n), 'College Board question')} on this unit</b><br>Real exam questions, with official answers.</p><button class="btn line" data-a="past-unit" data-u="${n}">See the questions</button></section>` : loading('lessons', k, n)}
     ${later ? `<div><a class="btn line" href="#learn/${k}/${later.n}">Next: Unit ${later.n}, ${esc(later.title)}${icon('ar', 20)}</a></div>` : ''}`;
   }
   const all = allTopics(), i = all.findIndex((t) => t.id === at), t = all[i], body = data?.[at], prev = all[i - 1], next = all[i + 1];
@@ -77,13 +79,16 @@ function learn() {
 /* ---------- Practice ---------- */
 const L = 'ABCDEFGHIJ'; // psychology free response has 6 parts
 const topicLink = (id) => { const t = allTopics().find((x) => x.id === id); return t ? `<a href="#learn/${S.subject}/${id}">${id} ${esc(t.title)}</a>` : ''; };
+const KINDS = [['mcq', 'Multiple choice'], ['frq', 'Free response'], ['official', 'College Board questions']];
+const kinds = (k, n, now) => `<div class="seg2" role="group" aria-label="Type of question">${KINDS.map(([a, t]) => `<a href="#practice/${k}/${a === 'official' ? a : `${n}/${a}`}" ${a === now ? 'aria-current="true"' : ''}>${t}</a>`).join('')}</div>`;
 function practice() {
+  if (ui.at[1] === 'official') return official();
   const k = S.subject, n = Number(ui.at[1]) || ui.unit || sub().units[0].n, kind = ui.at[2] === 'frq' ? 'frq' : 'mcq', data = load('practice', k, n);
   ui.unit = n;
   const head = `<div class="top"><div><h1 tabindex="-1">Practice questions</h1><span class="sub">${esc(sub().name)}</span></div></div>
-  <div class="pick"><div class="form">${unitSelect('practice-unit', n, '')}</div><div class="seg2" role="group" aria-label="Type of question">${[['mcq', 'Multiple choice'], ['frq', 'Free response']].map(([a, t]) => `<a href="#practice/${k}/${n}/${a}" ${a === kind ? 'aria-current="true"' : ''}>${t}</a>`).join('')}</div></div>`;
+  <div class="pick"><div class="form">${unitSelect('practice-unit', n, '')}</div>${kinds(k, n, kind)}</div>`;
   if (!data) return head + loading('practice', k, n);
-  const note = `<p class="fine">These are original questions written for APST in the style of the exam. For real past questions with official scoring, see the <a href="${sub().exam.past}" target="_blank" rel="noopener">College Board’s free-response archive</a>.</p>`;
+  const note = `<p class="fine">These are original questions written for APST in the style of the exam. </p><section class="next"><p><b>Ready for real exam questions?</b><br>${plural(unitPast(k, n), 'College Board question')} on this unit, with official answers.</p><button class="btn line" data-a="past-unit" data-u="${n}">See the questions</button></section>`;
   if (kind === 'mcq') return `${head}<p>Choose an answer, then press Show answer when you’re ready to check.</p><ol class="qs">${data.mcq.map((q, i) => {
     const id = `${k}-${n}-m${i}`, pick = ui.picks[id], open = ui.shown[id];
     return `<li class="q" id="${id}"><p class="sub">Question ${i + 1}</p><h2>${inline(q.question)}</h2>${q.pic}<div class="opts" role="group" aria-label="Choices">${q.options.map((o, j) => { const good = open && j === q.answer, bad = open && j === pick && j !== q.answer; return `<button class="opt ${good ? 'good' : bad ? 'bad' : ''}" data-a="choose" data-id="${id}" data-i="${j}" aria-pressed="${pick === j}" ${open ? 'disabled' : ''}><strong>${L[j]}</strong><span>${inline(o)}</span>${good ? `${icon('ok', 24, '#17683f')}<span class="vh">Right answer</span>` : bad ? `${icon('no', 24, '#a3243b')}<span class="vh">Your choice</span>` : ''}</button>`; }).join('')}</div>
@@ -95,6 +100,32 @@ function practice() {
     return `<li class="q" id="${id}"><p class="sub">Free response ${i + 1}, ${plural(pts, 'point')}</p><h2>${inline(q.title)}</h2>${q.stem.map((x) => `<p>${inline(x)}</p>`).join('')}${q.pic}${q.parts.map((p, j) => `<div class="part"><label for="${id}-${j}">(${L[j].toLowerCase()}) ${inline(p.task)} <span class="sub">${plural(p.points, 'point')}</span></label><textarea id="${id}-${j}" data-draft rows="3" maxlength="3000" placeholder="Your answer (optional)">${esc(ui.drafts[`${id}-${j}`])}</textarea>${open ? `<div class="why"><p><b>What earns ${p.points === 1 ? 'the point' : 'the points'}</b></p><ul>${p.earns.map((x) => `<li>${inline(x)}</li>`).join('')}</ul><p><b>Full answer</b></p>${p.model.map((x) => `<p>${inline(x)}</p>`).join('')}</div>` : ''}</div>`).join('')}
     <div class="acts"><button class="btn ${open ? 'line' : ''}" data-a="reveal" data-id="${id}" aria-expanded="${Boolean(open)}">${open ? 'Hide answer' : 'Show answer'}</button></div><p class="fine">Study it: ${q.topics.map(topicLink).join(', ')}</p></li>`;
   }).join('')}</ol>${note}`;
+}
+
+/* ---------- Real College Board questions: opened on their site, chosen and tracked here ---------- */
+const out = (href, text, cls = 'btn line') => `<a class="${cls}" href="${esc(href)}" target="_blank" rel="noopener">${text}</a>`;
+const pickBtns = (key, label, list) => `<div class="filter"><b id="f-${key}">${label}</b><div class="chips" role="group" aria-labelledby="f-${key}">${list.map(([v, text]) => `<button data-a="past" data-id="${key}-${v}" data-k="${key}" data-v="${v}" aria-pressed="${String(ui.past[key]) === String(v)}">${text}</button>`).join('')}</div></div>`;
+function pastCard(q) {
+  const got = S.tried[q.id], mc = q.kind === 'mcq', again = got && needsRetry(q, S.tried), open = ui.shown[q.id], scores = mc ? [[1, 'I got it right'], [0, 'I got it wrong']] : Array.from({ length: q.points + 1 }, (_, i) => [q.points - i, `${q.points - i} of ${q.points}`]);
+  return `<li class="past ${got ? 'on' : ''} ${ui.picked === q.id ? 'picked' : ''}" id="${q.id}" tabindex="-1"><div class="what"><p class="sub">${esc(q.label)}${mc ? '' : `, ${esc(q.type)}`}</p><h3>${mc ? topicLink(q.topics[0]) : esc(q.about)}</h3>
+  ${mc ? '' : `<p class="sub">${plural(q.points, 'point')}, about ${q.min} minutes</p><p class="fine">Know first: ${q.topics.map(topicLink).join(', ')}</p>`}${q.note ? `<p class="fine">${esc(q.note)}</p>` : ''}</div>
+  <div class="acts">${out(q.open, `Open question <span>page ${q.page}</span>`, 'btn')}${mc ? `<button class="btn line" data-a="reveal" data-id="${q.id}" aria-expanded="${Boolean(open)}">${open ? 'Hide answer' : 'Show answer'}</button>` : out(q.key, `Scoring guide <span>page ${q.keyPage}</span>`)}${q.sample ? out(q.sample, 'Student answers') : ''}</div>
+  ${mc && open ? `<p class="key" role="status"><b>The answer is ${q.answer}.</b> ${out(q.key, `See the official answer key, page ${q.keyPage}`, '')}</p>` : ''}
+  <label class="mine" for="s-${q.id}">${mc ? 'My answer' : 'My score'}<select id="s-${q.id}" data-past="${q.id}"><option value="">Not done yet</option>${scores.map(([v, text]) => `<option value="${v}" ${got?.s === v ? 'selected' : ''}>${text}</option>`).join('')}${mc ? '' : `<option value="x" ${got && got.s == null ? 'selected' : ''}>Done, no score</option>`}</select>${got ? `<span class="${again ? 'again' : 'good'}">${again ? 'Try this one again' : `${icon('ok', 20, '#17683f')}Done`}</span>` : ''}</label></li>`;
+}
+const unitPast = (k, n) => pastOf(k).filter((q) => q.units.includes(n)).length;
+function official() {
+  const k = S.subject, all = pastOf(k), f = ui.past, list = filterPast(all, f, S.tried), t = tally(all, S.tried), years = [...new Set(all.map((q) => q.year))];
+  const groups = groupsOf(list), some = f.year || f.unit || f.type || f.show !== 'all';
+  return `<div class="top"><div><h1 tabindex="-1">Practice questions</h1><span class="sub">${esc(sub().name)}</span></div></div>
+  <div class="pick">${kinds(k, ui.unit || sub().units[0].n, 'official')}</div>
+  <section class="goalbox"><div class="tally" aria-live="polite">${bar((t.done / t.all) * 100)}<b>${t.done === t.all ? 'You’ve done every question here' : `${t.done} of ${t.all} done`}</b></div>
+  <ol class="how"><li><b>Open the question</b> and answer it on paper.</li><li><b>Open the scoring guide</b> and grade yourself.</li><li><b>Save your score</b> here.</li></ol></section>
+  <section class="sift" aria-label="Choose questions">${pickBtns('year', 'Year', [[0, 'All'], ...years.map((y) => [y, y === SAMPLE ? 'Sample exam' : y])])}${pickBtns('show', 'Show', [['all', 'All'], ['todo', 'Not done'], ['done', 'Done'], ['again', 'Try again']])}
+  <div class="pick"><div class="form">${unitSelect('past-unit', f.unit)}</div><div class="form"><label for="past-type">Type of question<select id="past-type"><option value="">All types</option>${typesOf(all).map((x) => `<option ${x === f.type ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label></div></div>
+  <div class="acts"><button class="btn" data-a="past-pick" ${list.length ? '' : 'disabled'}>Pick one for me</button>${some ? '<button class="btn line" data-a="past-clear">Clear choices</button>' : ''}<span class="sub" role="status">${plural(list.length, 'question')}</span></div></section>
+  ${groups.map(([g, qs]) => `<section class="year"><h2>${esc(g)}</h2><ul class="pasts">${qs.map(pastCard).join('')}</ul></section>`).join('') || `<section class="box"><p>${f.show === 'again' ? `Nothing to try again. Questions you score under ${RETRY * 100}% show up here.` : 'No questions match. Change your choices above.'}</p></section>`}
+  <section class="prose"><h2>About these questions</h2><p>These are the College Board’s own questions, so they open on its website as PDFs. This list has every free-response question it posts for free, from the last three years, plus the sample exam in the course guide. APST isn’t affiliated with the College Board.</p><p>If a PDF opens at the first page, scroll to the page number on the button. The course guide is a big file, so give it a few seconds.</p><p>The rest of the College Board’s multiple-choice questions are only in ${out('https://apclassroom.collegeboard.org/', 'AP Classroom', '')}. Log in with your College Board account, and ask your teacher to unlock the topic questions and progress checks.</p><p>${out(sub().exam.past, 'See the College Board’s page for this course', '')}</p></section>`;
 }
 
 /* ---------- Exam facts ---------- */
@@ -200,12 +231,12 @@ function route() {
     if (v === 'learn' || v === 'practice') { // a link can open any course, unit or topic
       const k = at[0], s = Object.hasOwn(SUBJECTS, k ?? '') ? SUBJECTS[k] : null;
       if (k && !s) return swap('home');
-      if (s && k !== S.subject) { ui.review = null; ui.unit = 0; setSubject(k); }
-      if (s && at[1] && !(v === 'learn' && at[1].includes('.') ? allTopics(s).some((t) => t.id === at[1]) : unitOf(at[1], s))) return swap(v === 'learn' ? 'home' : 'practice');
+      if (s && k !== S.subject) { ui.review = null; ui.unit = 0; clearPast(); setSubject(k); }
+      if (s && at[1] && !(v === 'practice' && at[1] === 'official') && !(v === 'learn' && at[1].includes('.') ? allTopics(s).some((t) => t.id === at[1]) : unitOf(at[1], s))) return swap(v === 'learn' ? 'home' : 'practice');
       if (v === 'learn' && !s) return swap('home');
     }
     if (VIEWS[v] && !S.subject && !OPEN.includes(v) && v !== 'account') { history.replaceState(null, '', '#welcome'); show('landing'); return pick(hash); }
-    const page = v === 'practice' ? `practice/${at[2] ?? ''}` : hash, moved = ui.page !== page; ui.page = page; ui.view = v; ui.at = at; ui.wipe = false;
+    const page = v === 'practice' ? `practice/${at[1] === 'official' ? 'official' : at[2] ?? ''}` : hash, moved = ui.page !== page; ui.page = page; ui.view = v; ui.at = at; ui.wipe = false;
     if (moved) ui.form = {};
     show(AUTH[v] ? 'auth' : 'app'); draw();
     if (moved && !(v === 'exams' && ui.last === 'exams')) { top0(); $(AUTH[v] ? '#auth h1' : '#view h1')?.focus({ preventScroll: true }); }
@@ -235,7 +266,8 @@ const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { co
 const remove = (key, id, text) => { const i = S[key].findIndex((x) => x.id === id); if (i < 0) return; const [x] = S[key].splice(i, 1); save(); draw(); toast(text, () => S[key].splice(i, 0, x)); };
 const val = (id) => Number(document.getElementById(id)?.value) || 0;
 const review = (list) => { ui.review = { queue: shuffle(list).map((c) => c.id), done: 0, flip: false }; go('cards'); };
-const fresh = () => Object.assign(ui, { review: null, wipe: false, drafts: {}, picks: {}, shown: {}, form: {}, search: '', next: '', unit: 0 });
+const clearPast = () => { ui.past = { year: 0, unit: 0, show: 'all', type: '' }; ui.picked = ''; };
+const fresh = () => Object.assign(ui, { past: { year: 0, unit: 0, show: 'all', type: '' }, picked: '', review: null, wipe: false, drafts: {}, picks: {}, shown: {}, form: {}, search: '', next: '', unit: 0 });
 async function unitCards(n) {
   try { const m = await import(`../lessons/${S.subject}-${n}.js`), all = Object.values(parseLessons(m.default)).flatMap((t) => t.terms), added = addCards(S.subject, all.map((t) => ({ ...t, unit: n }))); draw(); toast(added ? `${plural(added, 'card')} added to your deck.` : 'You already have those cards.'); }
   catch (e) { console.error(e); toast('Those cards didn’t load. Try again.'); }
@@ -251,7 +283,7 @@ const ACTIONS = {
     if (!ready) return toast('One moment. The page is still loading.');
     const k = b.dataset.k, to = b.dataset.to || '';
     if (locked()) { $('#picker').close(); return join({ k, to }); }
-    if (k !== S.subject) Object.assign(ui, { review: null, search: '', unit: 0 });
+    if (k !== S.subject) { Object.assign(ui, { review: null, search: '', unit: 0 }); clearPast(); }
     setSubject(k); $('#picker').close();
     const next = to || (ui.pending && !/^(learn|exams|about|privacy)/.test(ui.pending) ? ui.pending : 'home'); ui.pending = '';
     go(next);
@@ -266,8 +298,17 @@ const ACTIONS = {
   choose(b) { const i = Number(b.dataset.i); ui.picks[b.dataset.id] = ui.picks[b.dataset.id] === i ? undefined : i; sound('tap', i + 2); draw(); },
   reveal(b) {
     const id = b.dataset.id, open = !ui.shown[id]; ui.shown[id] = open;
-    if (open) { studied(); save(); const [, i] = id.match(/-m(\d+)$/) ?? []; if (i === undefined) sound('flip'); else sound(ui.picks[id] === load('practice', S.subject, ui.unit).mcq[i].answer ? 'right' : 'flip'); }
+    if (open) { studied(); save(); const [, i] = id.match(/\d-m(\d+)$/) ?? []; if (i === undefined) sound('flip'); else sound(ui.picks[id] === load('practice', S.subject, ui.unit).mcq[i].answer ? 'right' : 'flip'); }
     draw();
+  },
+  past(b) { const { k, v } = b.dataset; ui.past[k] = k === 'year' ? Number(v) : v; ui.picked = ''; sound('tap'); draw(); },
+  'past-unit'(b) { clearPast(); ui.past.unit = Number(b.dataset.u); location.hash = `#practice/${S.subject}/official`; },
+  'past-clear': () => { clearPast(); draw(); $('#view h1').focus({ preventScroll: true }); },
+  // Chooses from what is showing, and prefers questions that still need work.
+  'past-pick'() {
+    const list = filterPast(pastOf(S.subject), ui.past, S.tried), left = list.filter((q) => !S.tried[q.id]), from = (left.length ? left : list).filter((q, _, a) => a.length === 1 || q.id !== ui.picked);
+    ui.picked = from[Math.floor(Math.random() * from.length)].id; sound('flip'); draw();
+    const el = document.getElementById(ui.picked); el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); el.focus({ preventScroll: true });
   },
   async provider(b) { ui.form = { busy: true }; draw(); const e = await withProvider(b.dataset.p); if (e) { ui.form = { error: e }; draw(); } },
   async logout() { const saved = await logOut(); fresh(); go('welcome'); toast(saved ? 'You’re logged out.' : 'You’re logged out. Your latest work hadn’t reached your account, so it’s kept in this browser until you log in again.'); },
@@ -305,6 +346,13 @@ document.addEventListener('change', (e) => {
   const t = e.target;
   if ('show' in t.dataset) $('#pw').type = t.checked ? 'text' : 'password';
   if (t.id === 'practice-unit') go(`practice/${S.subject}/${t.value}${ui.at[2] ? `/${ui.at[2]}` : ''}`);
+  if (t.id === 'past-unit') { ui.past.unit = Number(t.value); ui.picked = ''; draw(); }
+  if (t.id === 'past-type') { ui.past.type = t.value; ui.picked = ''; draw(); }
+  if (t.dataset.past) {
+    const id = t.dataset.past, all = pastOf(S.subject), q = all.find((x) => x.id === id); setTried(id, t.value === '' ? null : { s: t.value === 'x' ? null : Number(t.value), d: dayKey() });
+    if (t.value !== '') sound(tally(all, S.tried).done === all.length ? 'done' : t.value !== 'x' && Number(t.value) / q.points < RETRY ? 'tap' : 'right');
+    draw();
+  }
   if (t.dataset.topic) { const id = t.dataset.topic, u = unitOf(id.split('.')[0]); setDone(S.subject, id, t.checked); const n = doneIn(S.subject, u); if (t.checked) sound(n === u.topics.length ? 'done' : 'tap', n); draw(); }
 });
 // Tapping "Highlight" can clear the selection on phones, so remember the last one.

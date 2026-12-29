@@ -76,3 +76,6 @@ export function rate(card, r, now = new Date()) {
 // Topics the student has checked off.
 export const isDone = (k, id) => (S.done[k] ?? []).includes(id);
 export function setDone(k, id, on) { const rest = (S.done[k] ?? []).filter((x) => x !== id); S.done[k] = on ? [...rest, id] : rest; studied(); save(); }
+
+// College Board questions the student has tried: the points they gave themselves (or null) and the day.
+export function setTried(id, value) { if (value) S.tried[id] = value; else delete S.tried[id]; if (value) studied(); save(); }

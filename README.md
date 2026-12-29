@@ -38,6 +38,7 @@ The Google and Apple buttons appear by themselves once each one is switched on i
 
 - Units, topics, exam dates, exam format and score data: `public/js/syllabus.js`. Update the dates and scores each autumn from the College Board pages listed there.
 - Lessons: `public/lessons/<course>-<unit>.js`. Practice questions: `public/practice/<course>-<unit>.js`. The writing format is explained at the top of `public/js/lesson.js`.
+- College Board questions: `public/js/pastlist.js` lists each question's official PDF, page, points and topics. Each summer, add the new year's free-response questions and take out the oldest year once the College Board removes it. Never copy the questions themselves.
 - Colors and layout: `public/style.css`
 - Logo and icons: `public/js/art.js` and `public/apst-ring.svg`. Sounds: `public/js/chime.js`
 - The interactive science toys: `public/js/toys.js`. The model on the front page: `public/js/model.js`. The sample book: `public/js/book.js`
