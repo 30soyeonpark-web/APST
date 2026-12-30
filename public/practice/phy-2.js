@@ -76,4 +76,78 @@ a 2 | A line passes through (10 N, 3.1 N) and (30 N, 9.1 N). Calculate μₖ.
 a 1 | The string was tilted a little upward by mistake. Would the normal force be greater than, less than or equal to mg? Explain.
 * Less than, because the string holds up part of the weight
 = Less than mg. The upward part of the tension carries some of the weight, so the table pushes up less.
+
+f 2.2, 2.5 | Two boxes and a rope (Mathematical Routines)
+A 4.0 kg box and a 6.0 kg box are joined by a light rope on a smooth level floor. A 30 N force pulls the 6.0 kg box to the right.
+a 1 | Calculate the acceleration.
+~ 30/10 = 3
+* 3.0 m/s²
+= a = 30/(4.0 + 6.0) = 3.0 m/s².
+a 1 | Calculate the tension in the rope.
+~ 4*3 = 12
+* 12 N
+= The rope alone pulls the 4.0 kg box: T = (4.0)(3.0) = 12 N.
+a 2 | The 30 N force is moved to pull the 4.0 kg box to the left instead. Predict whether the tension is larger or smaller, and justify it.
+~ 6*3 = 18
+* Larger
+* The rope now has to pull the heavier box at the same acceleration
+= It’s larger. The acceleration is still 3.0 m/s², but the rope now pulls the 6.0 kg box, so T = 18 N.
+a 1 | A student says the tension must be 30 N because the rope passes the force along. Refute this.
+* Part of the 30 N is needed to accelerate the first box
+= Some of the 30 N accelerates the box that’s being pulled. Only the rest passes through the rope.
+
+f 2.9, 2.6 | Around a flat curve (Qualitative/Quantitative Translation)
+A car of mass m drives at speed v around a flat curve of radius R. The coefficient of static friction is μ.
+a 1 | Identify the force that keeps the car moving in a circle, and give its direction.
+* Static friction, toward the center
+= Static friction from the road, directed toward the center of the curve.
+a 2 | Derive an expression for the greatest speed at which the car doesn’t slide.
+* μmg = mv²/R
+* v = √(μgR)
+= Friction supplies the centripetal force: μmg = mv²/R, so v = √(μgR).
+a 1 | A truck has twice the mass. Predict its greatest speed, and explain.
+* The same, because mass cancels
+= It’s the same. The friction and the force needed both double, so the mass cancels.
+a 1 | Rain cuts μ to one quarter. Determine the factor by which the greatest speed changes.
+~ sqrt(0.25) = 0.5
+* One half
+= v depends on √μ, so it’s half as large.
+
+f 2.5, 2.3 | A person in an elevator (Translation Between Representations)
+A 60 kg person stands on a scale in an elevator. Use g = 10 m/s².
+@grid Time (s) | Scale reading (N)
+Reading: 0,600 2,600 2,720 5,720 5,600 9,600 9,480 12,480
+
+a 1 | Calculate the acceleration between t = 2 s and t = 5 s.
+~ (720-600)/60 = 2
+* 2.0 m/s² upward
+= Net force = 720 − 600 = 120 N up, so a = 120/60 = 2.0 m/s² up.
+a 1 | The elevator starts at rest. Calculate its velocity at t = 7 s.
+~ 2*3 = 6
+* 6.0 m/s upward
+= It speeds up for 3 s: 2.0 × 3 = 6.0 m/s. After that the velocity is constant.
+a 1 | Describe the motion from t = 9 s to t = 12 s.
+~ (480-600)/60 = -2
+* It moves up while slowing to a stop
+= a = −2.0 m/s², so it slows from 6.0 m/s to zero while still moving up.
+a 1 | Describe the force that forms a Newton’s third law pair with the scale’s push on the person.
+* The person’s push down on the scale
+= It’s the push of the person on the scale: the same size, downward.
+
+f 2.6, 2.9 | Weighing a planet (Mathematical Routines)
+A moon moves in a circle of radius r around a planet of mass M with period T.
+a 2 | Derive an expression for M in terms of r, T and constants.
+* GMm/r² = m(4π²r/T²)
+* M = 4π²r³/(GT²)
+= Gravity is the centripetal force: GMm/r² = m·4π²r/T². So M = 4π²r³/(GT²).
+a 1 | A second moon has an orbit 4 times as large. Determine its period in terms of T.
+~ sqrt(64) = 8
+* 8T
+= T² is proportional to r³, so T² is 64 times larger, and the period is 8T.
+a 1 | The planet’s radius is R. Write an expression for the gravitational field at its surface.
+* g = GM/R²
+= g = GM/R².
+a 1 | Explain why the mass of the moon can’t be found from r and T.
+* It cancels
+= The moon’s mass is on both sides of the equation and cancels.
 `;
