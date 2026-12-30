@@ -195,7 +195,7 @@ a 1 | Predict what would happen over time to the K⁺ inside the cells after the
 
 f 2.6 | Glucose transport and a limit
 Scientists measured how quickly glucose enters cells as the outside concentration changed. No ATP was used.
-@graph Glucose outside (mM) | Rate of entry (relative)
+@grid Glucose outside (mM) | Rate of entry (relative)
 ~Rate: 0,0 2,33 5,56 10,72 20,83 30,87 40,88
 
 a 1 | Identify the type of transport.

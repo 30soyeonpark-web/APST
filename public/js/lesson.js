@@ -4,7 +4,7 @@
 //   # 1.1 | what the student should be able to do     starts a topic
 //   ## Heading      - bullet      = equation | what it means      : key term | definition
 //   ! common mistake      * exam tip      ? worked example, with its steps on the next lines
-//   @fig @graph @table @flow @cycle @bars             a picture, which ends at an empty line
+//   @fig @graph @grid @table @flow @cycle @bars             a picture, which ends at an empty line (@grid is a graph with numbers to read)
 // Practice (practice/<course>-<unit>.js)
 //   q 1.1 | question   + right answer   - wrong answer   = why
 //   f 1.1, 1.2 | title   (scenario lines)   a 2 | task   * what earns a point   = full answer
@@ -69,7 +69,9 @@ function curve(p) {
   for (let i = 0; i < n - 1; i++) { const h = (p[i + 1][0] - p[i][0]) / 3; d += `C${r1(p[i][0] + h)} ${r1(p[i][1] + m[i] * h)} ${r1(p[i + 1][0] - h)} ${r1(p[i + 1][1] - m[i + 1] * h)} ${r1(p[i + 1][0])} ${r1(p[i + 1][1])}`; }
   return d;
 }
-function graph(head, lines) {
+// Round numbers for an axis: at most `most` steps between a and b.
+const ticks = (a, b, most) => { const raw = (b - a || 1) / most, ten = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].map((n) => n * ten).find((n) => n >= raw * 0.999), out = []; for (let i = Math.ceil(a / step - 1e-9); i * step <= b + step * 1e-6; i++) out.push(i * step); return { step, out }; };
+function graph(head, lines, grid = false) {
   // Name: x,y x,y    ~Name: is a smooth curve    *Name: is separate points    | x label    . x y label
   const [xl, yl] = cut(head), series = [], marks = [], dots = [];
   for (const l of lines) {
@@ -80,24 +82,30 @@ function graph(head, lines) {
     series.push({ kind: m[1], name: m[2].trim(), pts });
   }
   const all = [...series.flatMap((s) => s.pts), ...dots], xs = all.map((p) => p[0]), ys = all.map((p) => p[1]);
-  const x0 = Math.min(...xs), x1 = Math.max(...xs), low = Math.min(...ys), y0 = Math.min(0, low), y1 = Math.max(...ys);
-  const L = /\(/.test(yl) ? 58 : 34, W = 400, T = 24, B = 206, X = (v) => L + ((v - x0) / (x1 - x0 || 1)) * (W - 14 - L), Y = (v) => B - ((v - y0) / (y1 - y0 || 1)) * (B - T);
-  const color = ['#1c5f45', '#8f4312', '#4a3580', '#12566e'], num = (v) => String(Number(v.toPrecision(3))).replace('-', '−');
-  let g = `<path d="M${L} 12V${B}H${W - 8}" fill="none" stroke="#17191c" stroke-width="1.8"/>`;
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), low = Math.min(...ys), yt = grid && ticks(Math.min(0, low), Math.max(...ys), 8), up = (v) => Math.ceil(v / yt.step - 1e-9) * yt.step, y0 = grid ? -up(-Math.min(0, low)) : Math.min(0, low), y1 = grid ? up(Math.max(...ys)) : Math.max(...ys);
+  const ny = grid || /\(/.test(yl), nx = grid ? !/progress/.test(xl) : /\(/.test(xl), L = ny ? 58 : 34, W = 400, T = 24, B = 206, X = (v) => L + ((v - x0) / (x1 - x0 || 1)) * (W - 14 - L), Y = (v) => B - ((v - y0) / (y1 - y0 || 1)) * (B - T);
+  const color = ['#1c5f45', '#8f4312', '#4a3580', '#12566e'], num = (v) => String(Number(v.toPrecision(grid ? 6 : 3))).replace('-', '−');
+  let g = '';
+  if (grid) {
+    for (const v of ticks(y0, y1, 8).out) g += `<path d="M${L} ${r1(Y(v))}H${W - 8}" stroke="#dfe2e4" stroke-width="1"/>${text(L - 7, r1(Y(v)), num(v), 'end', '', 13)}`;
+    if (nx) for (const v of ticks(x0, x1, 8).out) g += `<path d="M${r1(X(v))} ${T - 6}V${B}" stroke="#dfe2e4" stroke-width="1"/>${text(r1(X(v)), B + 17, num(v), 'middle', '', 13)}`;
+  }
+  g += `<path d="M${L} 12V${B}H${W - 8}" fill="none" stroke="#17191c" stroke-width="1.8"/>`;
   if (y0 < 0) g += `<path d="M${L} ${r1(Y(0))}H${W - 8}" stroke="#a9aeb3" stroke-width="1.5"/>`;
   for (const [x, t] of marks) g += `<path d="M${r1(X(x))} ${T - 6}V${B}" stroke="#7b8289" stroke-width="1.5" stroke-dasharray="4 5"/>${t ? text(r1(X(x)), T - 14, t, X(x) > 330 ? 'end' : X(x) < 90 ? 'start' : 'middle', '#43494f', 12.5) : ''}`;
   series.forEach((s, i) => { const p = s.pts.map(([x, y]) => [X(x), Y(y)]); g += s.kind === '*' ? p.map(([x, y]) => `<circle cx="${r1(x)}" cy="${r1(y)}" r="4.5" fill="${color[i]}"/>`).join('') : `<path d="${s.kind === '~' && p.length > 2 ? curve(p) : `M${p.map(([x, y]) => `${r1(x)} ${r1(y)}`).join('L')}`}" fill="none" stroke="${color[i]}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`; });
-  for (const [x, y, t] of dots) { const px = X(x), py = Y(y), end = px + width(t) + 12 > W; g += `<circle cx="${r1(px)}" cy="${r1(py)}" r="4" fill="#17191c"/>${text(r1(end ? px - 9 : px + 9), r1(py < T + 14 ? py + 4 : py - 14), t, end ? 'end' : 'start', '', 13)}`; }
-  if (/\(/.test(yl)) { g += text(L - 7, Y(y1), num(y1), 'end', '', 13) + text(L - 7, Y(y0), num(y0), 'end', '', 13); if (y0 < 0) g += text(L - 7, Y(0), '0', 'end', '', 13); }
-  if (/\(/.test(xl)) g += text(L, B + 14, num(x0), y0 < 0 ? 'start' : 'middle', '', 13) + text(W - 14, B + 14, num(x1), 'middle', '', 13);
-  g += text((L + W - 14) / 2, B + (/\(/.test(xl) ? 28 : 18), xl) + `<text transform="translate(${/\(/.test(yl) ? 14 : 20} ${(T + B) / 2}) rotate(-90)" text-anchor="middle">${svgText(yl)}</text>`;
-  let h = B + (/\(/.test(xl) ? 42 : 32);
+  for (const [x, y, t] of dots) { const px = X(x), py = Y(y), end = px + width(t) + 12 > W; g += `<circle cx="${r1(px)}" cy="${r1(py)}" r="4" fill="#17191c"/><g stroke="#fff" stroke-width="4" paint-order="stroke">${text(r1(end ? px - 9 : px + 9), r1(grid ? py - 12 : py < T + 14 ? py + 4 : py - 14), t, end ? 'end' : 'start', '', 13)}</g>`; }
+  if (!grid && ny) { g += text(L - 7, Y(y1), num(y1), 'end', '', 13) + text(L - 7, Y(y0), num(y0), 'end', '', 13); if (y0 < 0) g += text(L - 7, Y(0), '0', 'end', '', 13); }
+  if (!grid && nx) g += text(L, B + 14, num(x0), y0 < 0 ? 'start' : 'middle', '', 13) + text(W - 14, B + 14, num(x1), 'middle', '', 13);
+  g += text((L + W - 14) / 2, B + (nx ? (grid ? 35 : 28) : 18), xl) + `<text transform="translate(${ny ? 14 : 20} ${(T + B) / 2}) rotate(-90)" text-anchor="middle">${svgText(yl)}</text>`;
+  let h = B + (nx ? (grid ? 49 : 42) : 32);
   if (series.length > 1) series.forEach((s, i) => { g += `<rect x="${L}" y="${h}" width="13" height="13" rx="4" fill="${color[i]}"/>${text(L + 20, h + 7, s.name, 'start')}`; h += 21; });
   return svg(W, h + 2, `Graph of ${yl} against ${xl}${series.length > 1 ? `: ${series.map((s) => s.name).join(', ')}` : ''}`, g);
 }
-const PICTURES = {
+export const PICTURES = {
   fig(head, lines) { const m = head.match(/^(\d+) (\d+) (.+)$/); if (!m) throw new Error(`Bad figure: ${head}`); return `<figure class="pic">${svg(Number(m[1]), Number(m[2]), m[3], lines.map(shape).join(''))}<figcaption>${inline(m[3])}</figcaption></figure>`; },
-  graph: (head, lines) => { const [x, y, cap] = cut(head); if (!y) throw new Error(`Bad graph: ${head}`); return `<figure class="pic">${graph(`${x}|${y}`, lines)}${cap ? `<figcaption>${inline(cap)}</figcaption>` : ''}</figure>`; },
+  grid: (head, lines) => PICTURES.graph(head, lines, true),
+  graph: (head, lines, grid) => { const [x, y, cap] = cut(head); if (!y) throw new Error(`Bad graph: ${head}`); return `<figure class="pic">${graph(`${x}|${y}`, lines, grid)}${cap ? `<figcaption>${inline(cap)}</figcaption>` : ''}</figure>`; },
   table(head, lines) { const h = cut(head), rows = lines.map((l) => cut(l)); for (const r of rows) if (r.length !== h.length) throw new Error(`Table row has ${r.length} cells, not ${h.length}: ${r.join(' | ')}`); return `<div class="tw"><table class="data"><thead><tr>${h.map((c) => `<th scope="col">${inline(c)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c, i) => (i ? `<td data-l="${esc(flat(h[i]))}">${inline(c)}</td>` : `<th scope="row">${inline(c)}</th>`)).join('')}</tr>`).join('')}</tbody></table></div>`; },
   flow: (head, lines) => steps(head, lines), cycle: (head, lines) => steps(head, lines, true),
   bars(head, lines) { const rows = lines.map((l) => cut(l)), max = Math.max(...rows.map((r) => Number(r[1]))); if (!(max > 0)) throw new Error(`Bad bars: ${head}`); return `<figure class="pic barset"><figcaption>${inline(head)}</figcaption>${rows.map(([n, v, t]) => `<div><span>${inline(n)}</span><i style="width:${Math.max(0.6, (Number(v) / max) * 100)}%"></i><b>${inline(t || v)}</b></div>`).join('')}</figure>`; },

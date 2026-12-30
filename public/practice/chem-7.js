@@ -67,7 +67,7 @@ a 1 | The volume of an equilibrium mixture is suddenly doubled at constant tempe
 
 f 7.1, 7.2, 7.8 | Watching a reaction reach equilibrium
 A 1.0 L flask starts with only A for the reaction A(g) ⇌ 2 B(g).
-@graph Time (min) | Concentration (M)
+@grid Time (min) | Concentration (M)
 ~A: 0,0.80 2,0.62 4,0.54 6,0.50 8,0.50 10,0.50
 ~B: 0,0 2,0.36 4,0.52 6,0.60 8,0.60 10,0.60
 

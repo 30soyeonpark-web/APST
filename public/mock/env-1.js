@@ -50,7 +50,7 @@ q 2.3 | According to the theory of island biogeography, which island should have
 - A small island far from the mainland
 = Large islands have more habitats and fewer extinctions. Near islands are easier to reach, so more species arrive.
 q 2.4 | The graph shows how many trout live at each water temperature. What does it show about trout above 24 °C?
-@graph Water temperature (°C) | Number of trout
+@grid Water temperature (°C) | Number of trout
 ~Trout: 4,0 8,20 12,75 16,100 20,60 24,5 26,0
 
 + They’re outside their range of tolerance

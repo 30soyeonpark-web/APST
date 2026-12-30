@@ -75,8 +75,10 @@ a 1 | The farm has beetles that eat cotton. Propose one non-chemical way to cont
 
 f 5.8, 5.1, 5.16 | An empty net
 The graph shows the yearly catch of cod from an area open to every fishing boat.
-@graph Year | Catch (thousand tons)
+@grid Year | Catch (thousand tons)
 Catch: 1950,250 1960,420 1970,780 1980,500 1990,260 2000,20
+. 1970 780 780
+. 2000 20 20
 
 a 1 | Calculate the percent change in catch from 1970 to 2000.
 ~ (20-780)/780*100 = -97.4

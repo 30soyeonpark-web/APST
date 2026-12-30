@@ -225,7 +225,7 @@ a 1 | RNA can store information and speed up reactions. Explain why this support
 
 f 7.3, 7.11 | Dogs, corn and limits to breeding
 Farmers planted seeds only from the corn plants with the most oil each year.
-@graph Generation | Oil in kernels (%)
+@grid Generation | Oil in kernels (%)
 Oil: 0,5 10,8 20,10.5 40,14 60,17 80,18.5 100,19
 
 a 1 | Identify the process.

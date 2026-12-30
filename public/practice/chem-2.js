@@ -67,9 +67,9 @@ a 1 | The C–O bond is 143 pm in methanol. Would the C–O bond in formaldehyde
 
 f 2.2, 2.1 | A graph of potential energy and distance
 The graph shows the potential energy of two chlorine atoms as they come together.
-@graph Distance between nuclei (pm) | Potential energy (kJ/mol)
+@grid Distance between nuclei (pm) | Potential energy (kJ/mol)
 ~Energy: 150,300 165,20 180,-190 199,-243 220,-200 260,-95 320,-25 400,0
-*Lowest point: 199,-243
+. 199 -243 199 pm, −243 kJ/mol
 
 a 1 | Identify the bond length of Cl₂.
 * 199 pm

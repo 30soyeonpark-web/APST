@@ -16,7 +16,7 @@ q 1.2 | A car starts from rest and accelerates at 3.0 m/s² for 4.0 s. How far d
 = Δx = ½at² = ½(3.0)(4.0)² = 24 m.
 q 1.3 | The graph shows the velocity of a cart. What is its displacement from 0 to 6 s?
 ~ 0.5*2*4+4*4 = 20
-@graph Time (s) | Velocity (m/s)
+@grid Time (s) | Velocity (m/s)
 Cart: 0,0 2,4 6,4
 
 + 20 m
@@ -133,7 +133,7 @@ q 3.5 | A motor lifts a 100 kg load 6.0 m in 12 s at constant speed. What is the
 = P = work/time = (100)(10)(6.0)/12 = 500 W.
 q 3.2 | The graph shows the net force on a 2.0 kg object that starts from rest. What is its kinetic energy at x = 4 m?
 ~ 6*2+0.5*2*6 = 18
-@graph Position (m) | Net force (N)
+@grid Position (m) | Net force (N)
 Force: 0,6 2,6 4,0
 
 + 18 J

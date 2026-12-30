@@ -122,7 +122,7 @@ a 1 | Explain why nonpoint sources are harder to control.
 
 f 8.5 | A lake turns green
 The graph shows dissolved oxygen in a lake that gets fertilizer runoff.
-@graph Weeks after heavy rain | Dissolved oxygen (mg/L)
+@grid Weeks after heavy rain | Dissolved oxygen (mg/L)
 ~Oxygen: 0,9 2,10 4,8 6,4 8,1.5 10,1 12,2
 
 a 1 | Explain why oxygen rose a little in the first two weeks.

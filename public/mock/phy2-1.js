@@ -15,7 +15,7 @@ q 9.2 | An ideal gas at 2.0 × 10⁵ Pa fills 0.030 m³ at 300 K. It’s compres
 = PV/T is constant for a fixed amount of gas. P₂ = (2.0 × 10⁵)(0.030/0.010)(400/300) = 8.0 × 10⁵ Pa.
 q 9.4 | The graph shows a gas that goes from state A to state B. How much work is done on the gas?
 ~ -(300*0.02) = -6
-@graph Volume (m³) | Pressure (Pa)
+@grid Volume (m³) | Pressure (Pa)
 Process: 0.01,300 0.03,300
 . 0.01 300 A
 . 0.03 300 B

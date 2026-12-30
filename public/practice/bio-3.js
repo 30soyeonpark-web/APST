@@ -254,7 +254,7 @@ a 1 | Predict which animal needs more food per day at 15 °C and give your reaso
 
 f 3.2, 3.1 | Heat-loving enzymes in the lab
 An enzyme from bacteria that live in hot springs works best at 72 °C. The same kind of enzyme from human cells works best at 37 °C.
-@graph Temperature (°C) | Relative activity (%)
+@grid Temperature (°C) | Relative activity (%)
 ~Human: 10,18 25,60 37,100 45,55 55,5 65,0
 ~Hot spring: 20,3 40,18 60,70 72,100 85,65 95,10
 

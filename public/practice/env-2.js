@@ -116,7 +116,7 @@ a 1 | Describe a service of mangroves that’s missing from the table.
 
 f 2.4 | How warm is too warm?
 The graph shows the number of trout found in streams of different temperatures.
-@graph Water temperature (°C) | Trout per 100 m
+@grid Water temperature (°C) | Trout per 100 m
 ~Trout: 2,0 6,20 10,60 14,85 18,50 22,8 25,0
 
 a 1 | Identify the temperature with the most trout.
@@ -241,7 +241,7 @@ a 1 | Describe one risk of depending only on rented honeybees.
 
 f 2.7, 2.1 | A field left alone
 A farmer stops planting a field. Students count plant species in it for 50 years.
-@graph Years since last planted | Plant species
+@grid Years since last planted | Plant species
 ~Species: 0,3 5,18 10,30 20,44 30,50 40,48 50,46
 
 a 1 | Identify the type of succession.

@@ -70,7 +70,7 @@ a 1 | Propose one city policy that would lower NOₓ, and explain how.
 
 f 7.2 | A day of smog
 Sensors in a sunny city measured three pollutants through one day.
-@graph Hour of the day | Concentration (ppb)
+@grid Hour of the day | Concentration (ppb)
 ~NO: 4,20 7,140 10,40 13,15 16,20 19,30
 ~NO₂: 4,30 7,60 10,120 13,60 16,40 19,45
 ~Ozone: 4,10 7,15 10,60 13,130 16,150 19,60

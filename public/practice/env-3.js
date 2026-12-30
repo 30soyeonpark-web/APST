@@ -144,7 +144,7 @@ a 1 | Explain why generalists often become invasive.
 
 f 3.4, 3.5 | Rabbits in a meadow
 A biologist counted rabbits in a fenced meadow.
-@graph Month | Rabbits
+@grid Month | Rabbits
 ~Rabbits: 0,10 4,30 8,80 12,150 16,195 20,205 24,198 28,201
 
 a 1 | Estimate the carrying capacity.
@@ -198,9 +198,11 @@ a 1 | Describe one way in which the story of the reindeer differs from that of h
 
 f 3.9, 3.8 | Moving through the stages
 The graph shows a country’s birth and death rates over 200 years.
-@graph Year since start | Rate per 1,000
+@grid Year since start | Rate per 1,000
 ~Births: 0,40 50,40 100,30 150,15 200,11
 ~Deaths: 0,38 50,18 100,10 150,9 200,10
+. 50 40 40
+. 50 18 18
 
 a 1 | Identify the period in which the population grew fastest.
 * About year 50 (years 50 to 100)

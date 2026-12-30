@@ -117,8 +117,10 @@ a 1 | Describe one effect that this could have on people.
 = People who raise oysters and other shellfish could lose their income.
 
 f 9.5, 9.6 | A rising sea
-@graph Year | Sea level compared with 1900 (mm)
+@grid Year | Sea level compared with 1900 (mm)
 Sea level: 1900,0 1920,25 1940,55 1960,90 1980,125 2000,170 2020,240
+. 2000 170 170
+. 2020 240 240
 
 The graph shows the average height of the sea.
 a 1 | Calculate the average rate of rise from 2000 to 2020.

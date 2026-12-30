@@ -121,7 +121,7 @@ a 1 | A drug that blocks the growth factor receptor doesn’t help these patient
 
 f 4.4 | Controlling blood glucose
 Two people drank the same glucose solution. Their blood glucose was measured for 3 hours.
-@graph Time (h) | Blood glucose (mg/dL)
+@grid Time (h) | Blood glucose (mg/dL)
 Person 1: 0,85 0.5,140 1,120 2,90 3,85
 Person 2: 0,130 0.5,220 1,260 2,240 3,200
 
@@ -200,7 +200,7 @@ a 1 | Describe the purpose of the checkpoint between G₂ and M.
 
 f 4.6 | Cyclins rise and fall
 Scientists measured cyclin and the activity of its kinase (Cdk) as cells divided. The amount of Cdk protein stayed the same.
-@graph Time (h) | Relative amount (%)
+@grid Time (h) | Relative amount (%)
 ~Cyclin: 0,5 6,30 12,70 18,100 20,10 24,5
 Cdk activity: 0,3 12,5 16,25 18,95 20,5 24,3
 

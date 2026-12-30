@@ -156,8 +156,13 @@ a 1 | Explain why this method can’t date a rock that is 100 million years old.
 
 f 5.6, 5.10 | Reading an energy profile
 The energy of a two-step reaction is shown.
-@graph Reaction progress | Potential energy (kJ/mol)
+@grid Reaction progress | Potential energy (kJ/mol)
 ~Energy: 0,50 1,50 2,130 3,80 4,110 5,10 6,10
+. 0.5 50 50
+. 2 130 130
+. 3 80 80
+. 4 110 110
+. 5.5 10 10
 
 a 1 | Identify which step is the slow step, and explain.
 * The first, because it has the larger activation energy

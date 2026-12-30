@@ -28,7 +28,7 @@ q 1.5 | A ball is launched at 20 m/s at 30° above flat ground. Air resistance i
 - 4.0 s
 = The vertical velocity is 20 sin 30° = 10 m/s. It takes 1.0 s to go up and 1.0 s to come down.
 q 1.3 | The graph shows the velocity of a cart. During which time is the size of its acceleration greatest?
-@graph Time (s) | Velocity (m/s)
+@grid Time (s) | Velocity (m/s)
 Cart: 0,0 2,2 4,2 5,6 8,3
 
 + From 4 s to 5 s

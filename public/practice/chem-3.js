@@ -195,7 +195,7 @@ a 1 | Infrared light doesn’t break this bond, even when it’s very bright. Ex
 
 f 3.13 | Finding the concentration of a dye
 A student measures the absorbance of five standard solutions of a blue dye at 630 nm in a 1.00 cm cuvette.
-@graph Concentration (μM) | Absorbance
+@grid Concentration (μM) | Absorbance
 Best-fit line: 0,0 5,0.65
 *Standards: 1,0.13 2,0.26 3,0.39 4,0.52 5,0.65
 

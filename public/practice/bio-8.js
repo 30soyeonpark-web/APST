@@ -179,7 +179,7 @@ a 1 | Explain how two similar species can live in one place for a long time.
 
 f 8.5, 8.6 | A sea star that holds a community together
 On a rocky shore, scientists removed a sea star that eats mussels. They counted species for 10 years.
-@graph Years after removal | Number of species
+@grid Years after removal | Number of species
 With sea stars: 0,15 2,15 4,16 6,15 8,15 10,16
 Sea stars removed: 0,15 2,10 4,8 6,4 8,2 10,1
 

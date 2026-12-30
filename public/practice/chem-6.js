@@ -183,8 +183,10 @@ a 1 | The student forgot to put a lid on the cup, and heat from the room entered
 
 f 6.2, 6.6 | An energy diagram for a reaction
 The graph shows the enthalpy during CH₄ + 2 O₂ → CO₂ + 2 H₂O.
-@graph Reaction progress | Enthalpy (kJ/mol)
+@grid Reaction progress | Enthalpy (kJ/mol)
 ~Enthalpy: 0,900 1,900 2.5,1100 4,10 5,10
+. 0.5 900 900
+. 4.5 10 10
 
 a 1 | Determine ΔH for the reaction.
 ~ 10-900 = -890
