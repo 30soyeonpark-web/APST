@@ -127,6 +127,7 @@ a 2 | Calculate the pH of 0.10 M NaF.
 = Kb = 1.0 × 10⁻¹⁴/6.3 × 10⁻⁴ = 1.6 × 10⁻¹¹. [OH⁻] = √(0.10 × 1.6 × 10⁻¹¹) = 1.3 × 10⁻⁶ M. pOH = 5.90, so pH = 8.10.
 
 f 8.6 | Why are some acids stronger?
+The three acids in the table differ only in the number of Cl atoms.
 @table Acid | pKa
 CH₃COOH | 4.76
 CH₂ClCOOH | 2.87
