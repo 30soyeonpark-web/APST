@@ -58,6 +58,7 @@ const SOUNDS = {
   drop: (c, t) => [79, 76, 72].forEach((k, i) => note(c, drops, k, t + i * 0.07, 0.1)),
   hush: (c, t) => [72, 65].forEach((k, i) => note(c, warm, k, t + i * 0.12, 0.12)),
   flip: (c, t) => paper(c, t, 0.13, 0.1),
+  swipe: (c, t, n) => { paper(c, t, 0.16, 0.06); note(c, kalimba, SCALE[((n % SCALE.length) + SCALE.length) % SCALE.length], t + 0.05, 0.07); },
   page: (c, t) => paper(c, t, 0.42, 0.16),
   right: (c, t) => [79, 84].forEach((k, i) => note(c, marimba, k, t + i * 0.09, 0.13)),
   wrong: (c, t) => [67, 64].forEach((k, i) => note(c, warm, k, t + i * 0.12, 0.09)),

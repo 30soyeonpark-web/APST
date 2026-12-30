@@ -3,7 +3,7 @@ import { CARDS } from './content.js';
 
 const GUEST = 'apst.v1';
 let KEY = GUEST;
-const blank = () => ({ at: 0, subject: null, days: [], cards: [], seeded: [], done: {}, tried: {}, plan: {}, mock: {}, results: {} });
+const blank = () => ({ at: 0, subject: null, days: [], cards: [], seeded: [], done: {}, tried: {}, plan: {}, mock: {}, results: {}, pens: {} });
 // Keeps only what the site still uses, so work from the old AI version is dropped.
 const tidy = (data) => { const b = blank(); for (const k of Object.keys(b)) if (data?.[k] !== undefined) b[k] = data[k]; return b; };
 
@@ -76,6 +76,9 @@ export function rate(card, r, now = new Date()) {
 // Topics the student has checked off.
 export const isDone = (k, id) => (S.done[k] ?? []).includes(id);
 export function setDone(k, id, on) { const rest = (S.done[k] ?? []).filter((x) => x !== id); S.done[k] = on ? [...rest, id] : rest; studied(); save(); }
+
+// The student's own highlights in a lesson. See recolor in notes.js.
+export function setPens(id, list) { if (list.length) S.pens[id] = list; else delete S.pens[id]; save(); }
 
 // College Board questions the student has tried: the points they gave themselves (or null) and the day.
 export function setTried(id, value) { if (value) S.tried[id] = value; else delete S.tried[id]; if (value) studied(); save(); }

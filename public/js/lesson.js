@@ -9,6 +9,8 @@
 //   q 1.1 | question   + right answer   - wrong answer   = why
 //   f 1.1, 1.2 | title   (scenario lines)   a 2 | task   * what earns a point   = full answer
 // In any text: **bold**, _{subscript} and ^{superscript}.
+import { notes, own, runs } from './notes.js';
+
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const inline = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/_\{(.+?)\}/g, '<sub>$1</sub>').replace(/\^\{(.+?)\}/g, '<sup>$1</sup>');
 export const flat = (t) => t.replace(/\*\*/g, '').replace(/[_^]\{(.+?)\}/g, '$1');
@@ -130,7 +132,7 @@ export function parseLessons(src) {
     if (!l) { open = null; continue; }
     if (l.startsWith('# ')) { const [id, goal] = cut(l.slice(2), 2); t = out[id] = { id, goal, blocks: [], terms: [] }; open = null; continue; }
     if (!t) throw new Error(`Text before the first topic: ${l}`);
-    if (l[0] === '@' || l.startsWith('? ')) { const b = [l]; while (more(lines[i + 1])) b.push(lines[++i].trimEnd()); t.blocks.push(l[0] === '@' ? { kind: 'pic', html: picture(b) } : { kind: 'example', items: [b[0].slice(2), ...b.slice(1)] }); open = null; continue; }
+    if (l[0] === '@' || l.startsWith('? ')) { const b = [l]; while (more(lines[i + 1])) b.push(lines[++i].trimEnd()); t.blocks.push(l[0] === '@' ? { kind: 'pic', html: picture(b), src: b } : { kind: 'example', items: [b[0].slice(2), ...b.slice(1)] }); open = null; continue; }
     if (l.startsWith('## ')) { t.blocks.push({ kind: 'head', items: [l.slice(3)] }); open = null; }
     else if (l.startsWith('- ')) push('list', l.slice(2));
     else if (l.startsWith('= ')) push('eq', cut(l.slice(2), 2));
@@ -141,17 +143,37 @@ export function parseLessons(src) {
   }
   return out;
 }
+// Text pieces from notes.js as HTML: bold, small numbers and highlighting.
+const small = (t, v) => v.split(' ').reduceRight((x, k) => `<${k}>${x}</${k}>`, esc(t));
+export function runsHTML(rs) {
+  let out = '';
+  for (let i = 0; i < rs.length;) {
+    const { c, pen } = rs[i]; let h = '';
+    for (; i < rs.length && rs[i].c === c && rs[i].pen === pen; i++) { const r = rs[i], t = r.v ? small(r.t, r.v) : esc(r.t); h += r.b ? `<b>${t}</b>` : t; }
+    if (pen) h = `<mark class="pen" data-h="${pen}">${h}</mark>`;
+    out += c ? `<mark class="hl" data-h="${c}">${h}</mark>` : h;
+  }
+  return out;
+}
 const DRAW = {
-  p: (b) => b.items.map((x) => `<p>${inline(x)}</p>`).join(''),
-  head: (b) => `<h2>${inline(b.items[0])}</h2>`,
-  list: (b) => `<ul>${b.items.map((x) => `<li>${inline(x)}</li>`).join('')}</ul>`,
-  eq: (b) => `<div class="eqs">${b.items.map(([a, c]) => `<div><b>${inline(a)}</b>${c ? `<span>${inline(c)}</span>` : ''}</div>`).join('')}</div>`,
-  oops: (b) => `<div class="aside oops"><b>Common mistake</b>${b.items.map((x) => `<p>${inline(x)}</p>`).join('')}</div>`,
-  tip: (b) => `<div class="aside hint"><b>On the exam</b>${b.items.map((x) => `<p>${inline(x)}</p>`).join('')}</div>`,
-  example: (b) => `<div class="worked"><b>Worked example</b><p>${inline(b.items[0])}</p><ol>${b.items.slice(1).map((x) => `<li>${inline(x)}</li>`).join('')}</ol></div>`,
-  pic: (b) => b.html,
+  p: (l) => l.map((x) => `<p ${x.id}>${x.html}</p>`).join(''),
+  head: ([x]) => `<h2 ${x.id}>${x.html}</h2>`,
+  list: (l) => `<ul>${l.map((x) => `<li ${x.id}>${x.html}</li>`).join('')}</ul>`,
+  eq: (l) => `<div class="eqs">${l.map((x, i) => (x.part === 'mean' ? '' : `<div><b ${x.id}>${x.html}</b>${l[i + 1]?.part === 'mean' ? `<span ${l[i + 1].id}>${l[i + 1].html}</span>` : ''}</div>`)).join('')}</div>`,
+  oops: (l) => `<div class="aside oops"><b>Common mistake</b>${DRAW.p(l)}</div>`,
+  tip: (l) => `<div class="aside hint"><b>On the exam</b>${DRAW.p(l)}</div>`,
+  example: ([q, ...l]) => `<div class="worked"><b>Worked example</b>${DRAW.p([q])}<ol>${l.map((x) => `<li ${x.id}>${x.html}</li>`).join('')}</ol></div>`,
 };
-export const lessonHTML = (t) => t.blocks.map((b) => DRAW[b.kind](b)).join('');
+// One topic as HTML: its goal, its lesson and its key words, with the student's own highlights (saved) on top.
+export function topicHTML(t, saved = []) {
+  const list = own(notes(t), saved).map((x) => ({ ...x, id: `data-t="${x.n}"`, html: runsHTML(x.rs) })), of = (part) => list.filter((x) => x.part === part), defs = of('def');
+  return {
+    list, goal: of('goal')[0],
+    read: t.blocks.map((b) => (b.kind === 'pic' ? b.html : DRAW[b.kind](list.filter((x) => x.block === b)))).join(''),
+    words: of('term').map((x, i) => `<div><dt ${x.id}>${x.html}</dt><dd ${defs[i].id}>${defs[i].html}</dd></div>`).join(''),
+  };
+}
+export const lessonHTML = (t) => topicHTML(t).read;
 
 /* ---------- Practice ---------- */
 export function parsePractice(src) {

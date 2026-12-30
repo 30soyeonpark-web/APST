@@ -1,6 +1,6 @@
 // The sample book on the front page: one opened spread per course.
 import { SUBJECTS as ALL } from './content.js';
-import { sound } from './chime.js';
+import { flipper } from './flip.js';
 
 export const EXAMPLES = {
   bio: {
@@ -65,39 +65,14 @@ const ASK = { bio: ['How do enzymes lower activation energy?', '3.1'], chem: ['W
 const left = (k) => { const s = SUBJECTS[k], e = EXAMPLES[k]; return `<div class="page left" style="--p:${s.pastel};--c:${s.color}"><p class="chapter">${s.name}</p><h3>${ASK[k][0]}</h3><p class="lead">${e.lead}</p><ul>${e.points.map((x) => `<li><b>${x.key}</b> ${x.text}</li>`).join('')}</ul></div>`; };
 const right = (k) => { const s = SUBJECTS[k], [label, art] = ART[k](s.color, s.pastel); return `<div class="page right" style="--p:${s.pastel};--c:${s.color}"><svg viewBox="0 0 400 256" role="img" aria-label="${label}" font-family="Source Sans 3 Variable,sans-serif" font-size="16" font-weight="600" fill="#17191c">${art}</svg><div class="tip"><b>On the exam</b><span>${EXAMPLES[k].tip}</span></div><button class="btn" data-a="subject" data-k="${k}" data-to="learn/${k}/${ASK[k][1]}">Open the full lesson</button></div>`; };
 
-export function openBook(root) {
-  let now = 0, moving = null;
+export function openBook(root, start = 0) {
   root.innerHTML = `<div class="tabs" role="group" aria-label="Choose a course">${KEYS.map((k, i) => `<button data-i="${i}" style="--p:${SUBJECTS[k].pastel}">${SUBJECTS[k].short}</button>`).join('')}</div><div class="book"><div class="spread"></div></div><div class="turn"><button data-by="-1" aria-label="Previous page">←</button><span aria-live="polite"></span><button data-by="1" aria-label="Next page">→</button></div>`;
   const spread = root.querySelector('.spread'), tabs = [...root.querySelectorAll('.tabs button')], where = root.querySelector('.turn span');
-  const mark = () => { tabs.forEach((b, i) => b.setAttribute('aria-pressed', i === now)); where.textContent = `${SUBJECTS[KEYS[now]].short}, ${now + 1} of ${KEYS.length}`; };
-  const lay = (l, r) => { spread.innerHTML = left(KEYS[l]) + right(KEYS[r]); };
-  const finish = () => { moving = null; lay(now, now); };
-  // Every spread gets the height of the tallest one, so the page below never jumps.
-  const fit = () => { if (moving) return; spread.style.minHeight = ''; let h = 0; KEYS.forEach((_, i) => { lay(i, i); h = Math.max(h, spread.offsetHeight); }); spread.style.minHeight = `${h}px`; lay(now, now); };
-
-  function turn(to) {
-    to = (to + KEYS.length) % KEYS.length;
-    if (to === now) return;
-    if (moving) { moving.onfinish = null; moving.cancel(); }
-    const from = now, on = to > from; now = to; mark(); sound('page');
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return finish();
-    if (matchMedia('(max-width: 900px)').matches) { // one page wide: slide instead of flipping
-      finish(); spread.animate([{ transform: `translateX(${on ? 36 : -36}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'ease-out' }); return;
-    }
-    const lo = Math.min(from, to), hi = Math.max(from, to);
-    lay(lo, hi);
-    const leaf = document.createElement('div'); leaf.className = 'leaf'; leaf.setAttribute('aria-hidden', 'true'); leaf.innerHTML = right(KEYS[lo]) + left(KEYS[hi]); spread.append(leaf);
-    moving = leaf.animate([{ transform: 'rotateY(0)' }, { transform: 'rotateY(-180deg)' }], { duration: 720, easing: 'cubic-bezier(.45,.05,.3,1)', direction: on ? 'normal' : 'reverse', fill: 'both' });
-    moving.onfinish = finish;
-  }
+  const book = flipper(spread, { count: KEYS.length, start, left: (i) => left(KEYS[i]), right: (i) => right(KEYS[i]), turned: (i) => { tabs.forEach((b, j) => b.setAttribute('aria-pressed', j === i)); where.textContent = `${SUBJECTS[KEYS[i]].short}, ${i + 1} of ${KEYS.length}`; } });
   root.addEventListener('click', (e) => {
     const b = e.target.closest('button');
-    if (b?.dataset.i) turn(Number(b.dataset.i));
-    else if (b?.dataset.by) turn(now + Number(b.dataset.by));
-    else if (!b && e.target.closest('.spread') && getSelection().isCollapsed) { const r = spread.getBoundingClientRect(); turn(now + (e.clientX > r.left + r.width / 2 ? 1 : -1)); }
+    if (b?.dataset.i) book.turn(Number(b.dataset.i));
+    else if (b?.dataset.by) book.by(Number(b.dataset.by));
+    else if (!b && e.target.closest('.spread') && getSelection().isCollapsed) { const r = spread.getBoundingClientRect(); book.by(e.clientX > r.left + r.width / 2 ? 1 : -1); }
   });
-  let width = 0;
-  new ResizeObserver(() => { if (root.offsetWidth && root.offsetWidth !== width) { width = root.offsetWidth; if (moving) { moving.cancel(); finish(); } fit(); } }).observe(root);
-  document.fonts?.ready.then(() => root.offsetWidth && fit());
-  mark(); lay(0, 0);
 }

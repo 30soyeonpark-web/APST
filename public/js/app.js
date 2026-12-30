@@ -1,7 +1,10 @@
 import { SUBJECTS, PHYSICS } from './content.js';
 import { CHECKED, SOURCES } from './syllabus.js';
 import { pastOf, typesOf, filterPast, groupsOf, needsRetry, tally, RETRY, SAMPLE } from './past.js';
-import { inline, lessonHTML, parseLessons, parsePractice } from './lesson.js';
+import { inline, parseLessons, parsePractice } from './lesson.js';
+import { parseExamples } from './notes.js';
+import { page as notePage, mountNotes, leave as leaveNotes } from './notebook.js';
+import { burst } from './play.js';
 import { icon, logo, mark } from './art.js';
 import { play, change, isPlaying, sound, quiet, hush } from './chime.js';
 import { toyHTML, mount, TOY_OF } from './toys.js';
@@ -37,7 +40,7 @@ function load(kind, k, n) {
   const key = `${kind}/${k}-${n}`;
   if (files[key]) return files[key].data;
   files[key] = { data: null, failed: false };
-  import(`../${key}.js`).then((m) => { files[key].data = kind === 'lessons' ? parseLessons(m.default) : parsePractice(m.default); })
+  import(`../${key}.js`).then((m) => { files[key].data = { lessons: parseLessons, examples: parseExamples, practice: parsePractice, mock: parsePractice }[kind](m.default); })
     .catch((e) => { console.error(e); files[key].failed = true; })
     .finally(() => { if (['learn', 'practice', 'mock'].includes(ui.view)) { const y = scrollY; draw(); scrollTo({ top: y, behavior: 'instant' }); } });
   return null;
@@ -100,9 +103,9 @@ function learn() {
     <section class="next"><p><b>${plural(unitPast(k, n), 'College Board question')} on this unit</b><br>Real exam questions, with official answers.</p><button class="btn line" data-a="past-unit" data-u="${n}">See the questions</button></section>` : loading('lessons', k, n)}
     ${later ? `<div><a class="btn line" href="#learn/${k}/${later.n}">Next: Unit ${later.n}, ${esc(later.title)}${icon('ar', 20)}</a></div>` : ''}`;
   }
-  const all = allTopics(), i = all.findIndex((t) => t.id === at), t = all[i], body = data?.[at], prev = all[i - 1], next = all[i + 1];
-  return `<div class="lesson"><article><a class="crumb" href="#learn/${k}/${n}">${icon('back', 18)}Unit ${n}: ${esc(u.title)}</a><h1 tabindex="-1">${at} ${esc(t.title)}</h1>
-  ${data ? body ? `<p class="goal">${inline(body.goal)}</p><div class="read">${lessonHTML(body)}</div>${body.terms.length ? `<section class="words"><h2>Key words</h2><dl>${body.terms.map((x) => `<div><dt>${esc(x.term)}</dt><dd>${esc(x.definition)}</dd></div>`).join('')}</dl></section>` : ''}` : '<p>This lesson is still being written.</p>' : loading('lessons', k, n)}
+  const all = allTopics(), i = all.findIndex((t) => t.id === at), t = all[i], body = data?.[at], prev = all[i - 1], next = all[i + 1], page = body && notePage(k, body, load('examples', k, n)?.[at]);
+  return `<div class="lesson ${page ? `${page.off} ${page.cover}` : ''}"><article><a class="crumb" href="#learn/${k}/${n}">${icon('back', 18)}Unit ${n}: ${esc(u.title)}</a><h1 tabindex="-1">${at} ${esc(t.title)}</h1>
+  ${data ? page ? `${page.goal}${page.tools}<div class="read">${page.read}</div>${page.words ? `<section class="words"><h2>Key words</h2><dl>${page.words}</dl></section>` : ''}${page.examples}` : '<p>This lesson is still being written.</p>' : loading('lessons', k, n)}
   <div class="end">${tick(at, 'I know this topic')}<a class="btn line" href="#practice/${k}/${n}">Practice Unit ${n}</a></div>
   <nav class="pn" aria-label="Topics">${prev ? `<a href="#learn/${k}/${prev.id}"><span>Previous</span><b>${prev.id} ${esc(prev.title)}</b></a>` : '<i></i>'}${next ? `<a class="nx" href="#learn/${k}/${next.id}"><span>Next</span><b>${next.id} ${esc(next.title)}</b></a>` : ''}</nav></article>
   <aside class="toc" aria-label="Topics in this unit"><b>Unit ${n}</b>${u.topics.map((x) => `<a href="#learn/${k}/${x.id}" class="${isDone(k, x.id) ? 'on' : ''}" ${x.id === at ? 'aria-current="page"' : ''}>${x.id} ${esc(x.title)}</a>`).join('')}</aside></div>`;
@@ -260,6 +263,9 @@ function draw() {
   const active = document.activeElement, keep = active?.id, at = active?.selectionStart, again = active?.dataset?.a && active.dataset.id ? `[data-a="${active.dataset.a}"][data-id="${active.dataset.id}"]${active.dataset.i ? `[data-i="${active.dataset.i}"]` : ''}` : '';
   const old = $('#view .toy'), html = VIEWS[ui.view]();
   $('#view').innerHTML = html;
+  const topic = ui.view === 'learn' && ui.at[1]?.includes('.') ? files[`lessons/${ui.at[0]}-${ui.at[1].split('.')[0]}`]?.data?.[ui.at[1]] : null;
+  if (topic) mountNotes($('#view'), topic, files[`examples/${ui.at[0]}-${ui.at[1].split('.')[0]}`]?.data?.[ui.at[1]] ?? [], ui.drawn === location.hash && $('#view').dataset.ready === '1'); else leaveNotes();
+  ui.drawn = location.hash; $('#view').dataset.ready = topic ? '1' : '';
   const toy = $('#view .toy'); if (toy) { if (old?.dataset.toy === toy.dataset.toy) toy.replaceWith(old); else mount(toy, sub().color); }
   if (keep && keep !== 'main') { const el = document.getElementById(keep); if (el && $('#view').contains(el)) { el.focus({ preventScroll: true }); try { el.setSelectionRange(at, at); } catch { /* not a text field */ } } } else if (again) $(`#view ${again}`)?.focus({ preventScroll: true });
   $('#nav').innerHTML = NAV.map(([v, t, i]) => `<a href="#${v}" ${v === ui.view || (v === 'home' && ['learn', 'plan'].includes(ui.view)) ? 'aria-current="page"' : ''}>${icon(i, 23)}${t}</a>`).join('');
