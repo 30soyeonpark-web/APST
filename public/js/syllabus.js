@@ -10,7 +10,7 @@ export const SOURCES = {
 const am = '8 a.m.', pm = '12 p.m.';
 // scores: percent of students who got a 5, 4, 3, 2 and 1 in 2026, then the official "3 or higher".
 const course = (id, name, short, slug, exam, scores, units) => ({ id, name, short, exam: { ...exam, page: `https://apstudents.collegeboard.org/courses/${slug}/assessment`, past: `https://apcentral.collegeboard.org/courses/${exam.central ?? slug}/exam/past-exam-questions` }, scores,
-  units: units.map(([n, title, weight, topics]) => ({ n, title, weight, topics: topics.split('; ').map((t, i) => ({ id: `${n}.${i + 1}`, title: t })) })) });
+  units: units.map(([n, title, weight, topics, extra]) => ({ n, title, weight, extra: Boolean(extra), topics: topics.split('; ').map((t, i) => ({ id: `${n}.${i + 1}`, title: t })) })) });
 const hybrid = 'Multiple choice in the Bluebook app, free response handwritten on paper', digital = 'All of it in the Bluebook app';
 const physics = { length: '3 hours', mcq: 42, mcqTime: '1 h 25 min', mcqShare: 50, frq: 4, frqTime: '1 h 35 min', frqShare: 50, how: hybrid, calculator: true, sheet: true };
 
@@ -48,6 +48,8 @@ export const COURSES = [
     [9, 'Global Change', '15–20%', 'Stratospheric Ozone Depletion; Reducing Ozone Depletion; The Greenhouse Effect; Increases in the Greenhouse Gases; Global Climate Change; Ocean Warming; Ocean Acidification; Invasive Species; Endangered Species; Human Impacts on Biodiversity'],
   ]),
   course('psy', 'AP Psychology', 'Psychology', 'ap-psychology', { date: '2027-05-14', time: pm, length: '2 hours 40 minutes', mcq: 75, mcqTime: '1 h 30 min', mcqShare: 67, frq: 2, frqTime: '1 h 10 min', frqShare: 33, how: digital, calculator: false, sheet: false }, [16.0, 34.2, 24.1, 18.1, 7.6, 74.3], [
+    // Not one of the five units: the College Board tests these skills inside every unit (course guide, Science Practices 2 and 3).
+    [0, 'Research Methods', 'About 25% of multiple choice, and both free-response questions', 'Choosing a Research Method; Variables, Groups and Experiments; Samples and Generalizing; Ethics in Research; Reading and Describing Data; Correlation, Significance and Effect Size; Answering the AAQ and EBQ', true],
     [1, 'Biological Bases of Behavior', '15–25%', 'Interaction of Heredity and Environment; Overview of the Nervous System; The Neuron and Neural Firing; The Brain; Sleep; Sensation'],
     [2, 'Cognition', '15–25%', 'Perception; Thinking, Problem-Solving, Judgments, and Decision-Making; Introduction to Memory; Encoding Memories; Storing Memories; Retrieving Memories; Forgetting and Other Memory Challenges; Intelligence and Achievement'],
     [3, 'Development and Learning', '15–25%', 'Themes and Methods in Developmental Psychology; Physical Development Across the Lifespan; Gender and Sexual Orientation; Cognitive Development Across the Lifespan; Communication and Language Development; Social-Emotional Development Across the Lifespan; Classical Conditioning; Operant Conditioning; Social, Cognitive, and Neurological Factors in Learning'],

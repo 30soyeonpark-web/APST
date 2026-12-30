@@ -7,6 +7,8 @@ import { play, change, isPlaying, sound, quiet, hush } from './chime.js';
 import { toyHTML, mount, TOY_OF } from './toys.js';
 import { openBook } from './book.js';
 import { MODELS, mountModel } from './model.js';
+import mockExam from './mock.js';
+import { plan } from './study.js';
 import { account, start, withProvider, logIn, signUp, sendReset, setPassword, logOut, deleteAccount } from './auth.js';
 import { S, save, wipe, studied, streak, dayKey, daysTo, setSubject, addCards, gaps, rate, isDone, setDone, setTried } from './store.js';
 
@@ -18,15 +20,15 @@ const date = (iso, o) => new Date(`${iso}T12:00:00`).toLocaleDateString('en-US',
 const sub = () => SUBJECTS[S.subject];
 const unitOf = (n, s = sub()) => s.units.find((u) => u.n === Number(n));
 const unitName = (n) => unitOf(n)?.title;
-const NAV = [['home', 'Units', 'book'], ['practice', 'Practice', 'quiz'], ['cards', 'Cards', 'cards'], ['exams', 'Exam facts', 'info']];
+const NAV = [['home', 'Units', 'book'], ['practice', 'Practice', 'quiz'], ['mock', 'Mock exam', 'clock'], ['cards', 'Cards', 'cards'], ['exams', 'Exam facts', 'info']];
 
 // What is on screen right now. Nothing here needs to outlive the visit.
-const ui = { view: '', at: [], review: null, drafts: {}, picks: {}, shown: {}, search: '', pending: '', form: {}, next: '', past: { year: 0, unit: 0, show: 'all', type: '' }, picked: '' };
+const ui = { view: '', at: [], review: null, drafts: {}, picks: {}, shown: {}, search: '', pending: '', form: {}, next: '', unit: null, past: { year: 0, unit: '', show: 'all', type: '' }, picked: '', ask: 'all', opened: {}, sure: '', noclock: false, missed: true };
 let ready = false, broken = '', selection = '';
 const top0 = () => scrollTo({ top: 0, behavior: 'instant' });
 const bar = (pct) => `<i class="bar"><i style="width:${pct}%"></i></i>`;
 const dueCards = () => S.cards.filter((c) => c.subject === S.subject && c.due <= Date.now());
-const unitSelect = (id, value = 0, all = 'All units') => `<label for="${id}">Unit<select id="${id}">${all ? `<option value="0">${all}</option>` : ''}${sub().units.map((u) => `<option value="${u.n}" ${value == u.n ? 'selected' : ''}>${u.n}. ${esc(u.title)}</option>`).join('')}</select></label>`;
+const unitSelect = (id, value = '', all = 'All units') => `<label for="${id}">Unit<select id="${id}">${all ? `<option value="">${all}</option>` : ''}${sub().units.map((u) => `<option value="${u.n}" ${value === u.n ? 'selected' : ''}>${u.n}. ${esc(u.title)}</option>`).join('')}</select></label>`;
 
 /* ---------- Lesson and practice files, loaded one unit at a time ---------- */
 const files = {};
@@ -36,7 +38,7 @@ function load(kind, k, n) {
   files[key] = { data: null, failed: false };
   import(`../${key}.js`).then((m) => { files[key].data = kind === 'lessons' ? parseLessons(m.default) : parsePractice(m.default); })
     .catch((e) => { console.error(e); files[key].failed = true; })
-    .finally(() => { if (['learn', 'practice'].includes(ui.view)) { const y = scrollY; draw(); scrollTo({ top: y, behavior: 'instant' }); } });
+    .finally(() => { if (['learn', 'practice', 'mock'].includes(ui.view)) { const y = scrollY; draw(); scrollTo({ top: y, behavior: 'instant' }); } });
   return null;
 }
 const loading = (kind, k, n) => files[`${kind}/${k}-${n}`]?.failed ? '<div class="err" role="alert"><span>This page didn’t load. Check your connection.</span><button class="btn" data-a="reload">Try again</button></div>' : '<div class="wait" role="status"><i class="spin"></i><div>Loading…</div></div>';
@@ -49,9 +51,38 @@ function home() {
   const next = topics.find((t) => !isDone(k, t.id)), count = topics.filter((t) => isDone(k, t.id)).length;
   const exam = left > 1 ? `${left} days until the exam` : left === 1 ? 'The exam is tomorrow' : left === 0 ? 'The exam is today' : '';
   const more = [exam, n ? `<span class="small-only">${n} day streak</span>` : ''].filter(Boolean).join('. ');
-  return `<section class="today"><div><h1 tabindex="-1">${esc(s.name)}</h1><p>${s.units.length} units and ${topics.length} topics, in the same order as the College Board’s course outline.</p>${more ? `<p>${more}</p>` : ''}${next ? `<a class="btn lg" href="#learn/${k}/${next.id}">${count ? 'Continue with' : 'Start with'} ${next.id}</a>` : '<a class="btn lg" href="#practice">Practice questions</a>'}</div>${toyHTML(...TOY_OF(k))}</section>
-  <section><h2>Choose a unit</h2><div class="tiles">${s.units.map((u) => { const d = doneIn(k, u), all = u.topics.length; return `<a class="unit" href="#learn/${k}/${u.n}"><strong>${u.n}</strong><b>${esc(u.title)}</b><span>${bar((d / all) * 100)}${d === all ? 'Unit complete' : d ? `${d} of ${all} topics done` : `${all} topics`}<em>${u.weight} of the exam</em></span></a>`; }).join('')}</div></section>
-  ${due ? `<section class="next"><p><b>${plural(due, 'flashcard')} to review</b><br>A few minutes a day keeps old units fresh.</p><button class="btn line" data-a="review">Review cards</button></section>` : ''}`;
+  return `<section class="today"><div><h1 tabindex="-1">${esc(s.name)}</h1><p>${s.units.filter((u) => !u.extra).length} units${s.units.some((u) => u.extra) ? ' plus research methods' : ''}, ${topics.length} topics, in the same order as the College Board’s course outline.</p>${more ? `<p>${more}</p>` : ''}${next ? `<a class="btn lg" href="#learn/${k}/${next.id}">${count ? 'Continue with' : 'Start with'} ${next.id}</a>` : '<a class="btn lg" href="#practice">Practice questions</a>'}</div>${toyHTML(...TOY_OF(k))}</section>
+  ${thisWeek(due)}
+  <section><h2>Choose a unit</h2><div class="tiles">${s.units.map((u) => { const d = doneIn(k, u), all = u.topics.length; return `<a class="unit" href="#learn/${k}/${u.n}"><strong>${u.n}</strong><b>${esc(u.title)}</b><span>${bar((d / all) * 100)}${d === all ? 'Unit complete' : d ? `${d} of ${all} topics done` : `${all} topics`}<em>${u.extra ? '25% of multiple choice' : `${u.weight} of the exam`}</em></span></a>`; }).join('')}</div></section>
+`;
+}
+
+/* ---------- Study plan: the topics that are left, spread over the weeks that are left ---------- */
+const TASKS = 2; // free-response questions a week
+const STEPS = ['Exam week. Skim your key words, redo anything marked “Try again”, and sleep well.', 'Take another mock exam. Go over every mistake until you can explain it.', 'Take a full mock exam. Then study your weakest units again.', 'Answer past exam questions from the units you find hardest.'];
+function weekPlan() {
+  const k = S.subject, topics = allTopics().map((t) => t.id), p = plan({ exam: sub().exam.date, topics, done: topics.filter((t) => isDone(k, t)), kept: S.plan[k] });
+  if (p && S.plan[k]?.week !== p.week.week) { S.plan[k] = p.week; save(); }
+  return p;
+}
+const span = (w) => `${date(w.from, { month: 'short', day: 'numeric' })} to ${date(w.to, { month: 'short', day: 'numeric' })}`;
+const checkRow = (t) => `<li class="${isDone(S.subject, t.id) ? 'on' : ''}"><input type="checkbox" id="tick-${t.id}" data-topic="${t.id}" aria-label="I know ${esc(t.title)}" ${isDone(S.subject, t.id) ? 'checked' : ''}><a href="#learn/${S.subject}/${t.id}"><b>${t.id} ${esc(t.title)}</b></a></li>`;
+function thisWeek(due) {
+  const k = S.subject, p = weekPlan(), cards = due ? `<li><a href="#cards"><b>Review ${plural(due, 'flashcard')}</b><span>A few minutes a day keeps old units fresh.</span></a></li>` : '';
+  if (!p) return cards ? `<section class="week"><ul class="checks">${cards}</ul></section>` : '';
+  const w = p.weeks[0], all = allTopics(), list = w.ids.map((id) => all.find((t) => t.id === id)), d = list.filter((t) => isDone(k, t.id)).length;
+  const wrote = Object.entries(S.tried).filter(([id, x]) => id.startsWith(`${k}-`) && x.d >= w.from).length, unit = list.length ? list.find((t) => !isDone(k, t.id))?.id.split('.')[0] ?? list[0].id.split('.')[0] : '';
+  const write = `<li class="${wrote >= TASKS ? 'on' : ''}"><a href="#practice/${k}/${unit || sub().units[0].n}/frq"><b>Answer ${TASKS} free-response questions</b><span>${wrote >= TASKS ? 'Done this week' : wrote ? `${wrote} of ${TASKS} done` : unit ? `Start with the past exam questions in Unit ${unit}.` : 'Start with the past exam questions.'}</span></a></li>`;
+  return `<section class="week"><div class="top"><div><h2>This week</h2><span class="sub">${list.length ? (d === list.length ? 'You’ve finished this week’s topics' : `${d} of ${list.length} topics done`) : span(w)}</span></div><a class="btn line" href="#plan">See the whole plan</a></div>
+  ${w.step === null ? '' : `<p>${STEPS[Math.min(w.step, 3)]}</p>${w.step && w.step < 3 ? '<div><a class="btn" href="#mock">Take a mock exam</a></div>' : ''}`}
+  <ul class="checks">${list.slice(0, 8).map(checkRow).join('')}${list.length > 8 ? `<li><a href="#plan"><b>And ${list.length - 8} more topics</b></a></li>` : ''}${write}${cards}</ul></section>`;
+}
+function planPage() {
+  const s = sub(), p = weekPlan(), all = allTopics(), left = all.filter((t) => !isDone(S.subject, t.id)).length;
+  const head = `<div><a class="btn line" href="#home">${icon('back', 20)}All units</a></div><div class="unit-top"><div><p class="sub">${esc(s.name)}</p><h1 tabindex="-1">Study plan</h1></div></div>`;
+  if (!p) return `${head}<section class="box"><p>This year’s exam was on ${date(s.exam.date, { month: 'long', day: 'numeric', year: 'numeric' })}. You can still study any unit.</p></section>`;
+  return `${head}<p>The exam is on ${date(s.exam.date, { weekday: 'long', month: 'long', day: 'numeric' })}. ${left ? `You have ${plural(left, 'topic')} left and ${plural(p.weeks.length, 'week')}, so the plan shares them out and keeps the last weeks for mock exams.` : 'You’ve finished every topic, so the rest of your time is for practice.'} Check off topics and it changes by itself each Monday.</p>
+  <ol class="weeks">${p.weeks.map((w, i) => `<li class="${i ? '' : 'now'}"><div><b>${i ? `Week ${i + 1}` : 'This week'}</b><span>${span(w)}</span></div><div>${w.step === null ? `<ul>${w.ids.map((id) => `<li class="${isDone(S.subject, id) ? 'on' : ''}">${topicLink(id)}</li>`).join('')}</ul><p class="sub">Plus ${TASKS} free-response questions</p>` : `<p>${STEPS[Math.min(w.step, 3)]}</p>${w.step && w.step < 3 ? '<p><a href="#mock">Go to mock exams</a></p>' : ''}`}</div></li>`).join('')}</ol>`;
 }
 
 /* ---------- Lessons ---------- */
@@ -61,7 +92,7 @@ function learn() {
   if (!at.includes('.')) {
     const d = doneIn(k, u), later = sub().units[sub().units.indexOf(u) + 1], terms = data ? Object.values(data).flatMap((t) => t.terms).length : 0;
     return `<div><a class="btn line" href="#home">${icon('back', 20)}All units</a></div>
-    <div class="unit-top"><div><p class="sub">${esc(sub().name)}, Unit ${n}</p><h1 tabindex="-1">${esc(u.title)}</h1><p class="sub">${u.weight} of the multiple-choice section</p></div><a class="btn" href="#practice/${k}/${n}">${icon('quiz', 22)}Practice this unit</a></div>
+    <div class="unit-top"><div><p class="sub">${esc(sub().name)}, Unit ${n}</p><h1 tabindex="-1">${esc(u.title)}</h1><p class="sub">${u.weight}${u.extra ? '' : ' of the multiple-choice section'}</p></div><a class="btn" href="#practice/${k}/${n}">${icon('quiz', 22)}Practice this unit</a></div>
     <div class="tally" aria-live="polite">${bar((d / u.topics.length) * 100)}<b>${d === u.topics.length ? 'You’ve finished this unit' : `${d} of ${u.topics.length} topics done`}</b></div>
     ${data ? `<ol class="checks">${u.topics.map((t) => `<li class="${isDone(k, t.id) ? 'on' : ''}"><input type="checkbox" id="tick-${t.id}" data-topic="${t.id}" aria-label="I know ${esc(t.title)}" ${isDone(k, t.id) ? 'checked' : ''}><a href="#learn/${k}/${t.id}"><b>${t.id} ${esc(t.title)}</b><span>${inline(data[t.id]?.goal ?? '')}</span></a></li>`).join('')}</ol>
     ${terms ? `<section class="next"><p><b>${terms} key words in this unit</b><br>Turn them into flashcards.</p><button class="btn line" data-a="unit-cards" data-u="${n}">Add to my cards</button></section>` : ''}
@@ -83,7 +114,7 @@ const KINDS = [['mcq', 'Multiple choice'], ['frq', 'Free response'], ['official'
 const kinds = (k, n, now) => `<div class="seg2" role="group" aria-label="Type of question">${KINDS.map(([a, t]) => `<a href="#practice/${k}/${a === 'official' ? a : `${n}/${a}`}" ${a === now ? 'aria-current="true"' : ''}>${t}</a>`).join('')}</div>`;
 function practice() {
   if (ui.at[1] === 'official') return official();
-  const k = S.subject, n = Number(ui.at[1]) || ui.unit || sub().units[0].n, kind = ui.at[2] === 'frq' ? 'frq' : 'mcq', data = load('practice', k, n);
+  const k = S.subject, n = ui.at[1] === undefined ? ui.unit ?? sub().units[0].n : Number(ui.at[1]), kind = ui.at[2] === 'frq' ? 'frq' : 'mcq', data = load('practice', k, n);
   ui.unit = n;
   const head = `<div class="top"><div><h1 tabindex="-1">Practice questions</h1><span class="sub">${esc(sub().name)}</span></div></div>
   <div class="pick"><div class="form">${unitSelect('practice-unit', n, '')}</div>${kinds(k, n, kind)}</div>`;
@@ -95,11 +126,28 @@ function practice() {
     <div class="acts"><button class="btn ${open ? 'line' : ''}" data-a="reveal" data-id="${id}" aria-expanded="${Boolean(open)}">${open ? 'Hide answer' : 'Show answer'}</button></div>
     ${open ? `<div class="why" role="status"><p><b>${pick === undefined ? `The answer is ${L[q.answer]}.` : pick === q.answer ? `Correct. The answer is ${L[q.answer]}.` : `Not quite. The answer is ${L[q.answer]}.`}</b> ${inline(q.why)}</p><p>Study it: ${topicLink(q.topic)}</p></div>` : ''}</li>`;
   }).join('')}</ol>${note}`;
-  return `${head}<p>Write your answer on paper or in the boxes. Press Show answer to compare it with what earns each point.</p><ol class="qs">${data.frq.map((q, i) => {
-    const id = `${k}-${n}-f${i}`, open = ui.shown[id], pts = q.parts.reduce((a, p) => a + p.points, 0);
-    return `<li class="q" id="${id}"><p class="sub">Free response ${i + 1}, ${plural(pts, 'point')}</p><h2>${inline(q.title)}</h2>${q.stem.map((x) => `<p>${inline(x)}</p>`).join('')}${q.pic}${q.parts.map((p, j) => `<div class="part"><label for="${id}-${j}">(${L[j].toLowerCase()}) ${inline(p.task)} <span class="sub">${plural(p.points, 'point')}</span></label><textarea id="${id}-${j}" data-draft rows="3" maxlength="3000" placeholder="Your answer (optional)">${esc(ui.drafts[`${id}-${j}`])}</textarea>${open ? `<div class="why"><p><b>What earns ${p.points === 1 ? 'the point' : 'the points'}</b></p><ul>${p.earns.map((x) => `<li>${inline(x)}</li>`).join('')}</ul><p><b>Full answer</b></p>${p.model.map((x) => `<p>${inline(x)}</p>`).join('')}</div>` : ''}</div>`).join('')}
-    <div class="acts"><button class="btn ${open ? 'line' : ''}" data-a="reveal" data-id="${id}" aria-expanded="${Boolean(open)}">${open ? 'Hide answer' : 'Show answer'}</button></div><p class="fine">Study it: ${q.topics.map(topicLink).join(', ')}</p></li>`;
-  }).join('')}</ol>${note}`;
+  return head + written(k, n, data.frq);
+}
+// Free response for one unit: real past exam questions first, then ones written for APST in the same style. One opens at a time.
+function written(k, n, frq) {
+  const real = pastOf(k).filter((q) => q.kind === 'frq' && q.units.includes(n)).map((q) => ({ id: q.id, real: true, title: esc(q.about), points: q.points, tag: q.label, body: () => pastBody(q) }));
+  const ours = frq.map((q, i) => { const id = `${k}-${n}-f${i}`, points = q.parts.reduce((a, p) => a + p.points, 0); return { id, title: inline(q.title), points, tag: 'Exam style', body: () => askBody(q, id, points) }; });
+  const all = [...real, ...ours], done = all.filter((q) => S.tried[q.id]).length, show = all.filter((q) => ({ all: true, real: q.real, ours: !q.real, todo: !S.tried[q.id] })[ui.ask]);
+  const row = (q) => { const got = S.tried[q.id], open = ui.opened[q.id]; return `<li class="ask-row ${open ? 'open' : ''} ${got ? 'on' : ''}" id="${q.id}"><h3><button data-a="ask-open" data-id="${q.id}" aria-expanded="${Boolean(open)}"><b>${all.indexOf(q) + 1}</b><span>${q.title}<small>${esc(q.tag)}, ${plural(q.points, 'point')}</small></span>${got ? `<em class="${needsRetry(q, S.tried) ? 'again' : 'good'}">${got.s == null ? 'Done' : `${got.s} of ${q.points}`}</em>` : ''}${icon(open ? 'less' : 'down', 20)}</button></h3>${open ? `<div class="ask-body">${q.body()}</div>` : ''}</li>`; };
+  const group = (title, text, list) => (list.length ? `<section class="year"><h2>${title}</h2><p class="fine">${text}</p><ul class="asks">${list.map(row).join('')}</ul></section>` : '');
+  return `<div class="tally" aria-live="polite">${bar((done / all.length) * 100)}<b>${done} of ${all.length} done</b></div>
+  <div class="chips" role="group" aria-label="Show">${[['all', `All ${all.length}`], ['real', `Past exams (${real.length})`], ['ours', `Exam style (${ours.length})`], ['todo', 'Not done']].map(([v, t]) => `<button data-a="ask" data-id="ask-${v}" data-v="${v}" aria-pressed="${ui.ask === v}">${t}</button>`).join('')}</div>
+  ${group('From past exams', 'Real College Board questions that use this unit. They open on its website, with the official scoring guide.', show.filter((q) => q.real))}
+  ${group('In the style of the exam', 'Written for APST to match the way the College Board asks and gives points.', show.filter((q) => !q.real))}
+  ${show.length ? '' : '<section class="box"><p>You’ve done every question in this unit.</p></section>'}`;
+}
+// The student's own score for any free-response question.
+const mine = (id, points, extra = '') => { const got = S.tried[id]; return `<label class="mine" for="s-${id}">My score<select id="s-${id}" data-past="${id}" data-pts="${points}"><option value="">Not done yet</option>${Array.from({ length: points + 1 }, (_, i) => points - i).map((v) => `<option value="${v}" ${got?.s === v ? 'selected' : ''}>${v} of ${points}</option>`).join('')}<option value="x" ${got && got.s == null ? 'selected' : ''}>Done, no score</option></select>${extra}</label>`; };
+const pastBody = (q) => `<p class="fine">About ${q.min} minutes. Know first: ${q.topics.map(topicLink).join(', ')}</p>${q.note ? `<p class="fine">${esc(q.note)}</p>` : ''}<div class="acts">${out(q.open, `Open question <span>page ${q.page}</span>`, 'btn')}${out(q.key, `Scoring guide <span>page ${q.keyPage}</span>`)}${q.sample ? out(q.sample, 'Student answers') : ''}</div>${mine(q.id, q.points)}`;
+function askBody(q, id, points) {
+  const open = ui.shown[id];
+  return `${q.stem.map((x) => `<p>${inline(x)}</p>`).join('')}${q.pic}${q.parts.map((p, j) => `<div class="part"><label for="${id}-${j}">(${L[j].toLowerCase()}) ${inline(p.task)} <span class="sub">${plural(p.points, 'point')}</span></label><textarea id="${id}-${j}" data-draft rows="3" maxlength="3000" placeholder="Write here or on paper">${esc(ui.drafts[`${id}-${j}`])}</textarea>${open ? `<div class="why"><p><b>What earns ${p.points === 1 ? 'the point' : 'the points'}</b></p><ul>${p.earns.map((x) => `<li>${inline(x)}</li>`).join('')}</ul>${p.model.map((x) => `<p><b>Full answer:</b> ${inline(x)}</p>`).join('')}</div>` : ''}</div>`).join('')}
+  <div class="acts"><button class="btn ${open ? 'line' : ''}" data-a="reveal" data-id="${id}" aria-expanded="${Boolean(open)}">${open ? 'Hide answer' : 'Show answer'}</button></div>${open ? mine(id, points) : ''}<p class="fine">Study it: ${q.topics.map(topicLink).join(', ')}</p>`;
 }
 
 /* ---------- Real College Board questions: opened on their site, chosen and tracked here ---------- */
@@ -116,9 +164,9 @@ function pastCard(q) {
 const unitPast = (k, n) => pastOf(k).filter((q) => q.units.includes(n)).length;
 function official() {
   const k = S.subject, all = pastOf(k), f = ui.past, list = filterPast(all, f, S.tried), t = tally(all, S.tried), years = [...new Set(all.map((q) => q.year))];
-  const groups = groupsOf(list), some = f.year || f.unit || f.type || f.show !== 'all';
+  const groups = groupsOf(list), some = f.year || f.unit !== '' || f.type || f.show !== 'all';
   return `<div class="top"><div><h1 tabindex="-1">Practice questions</h1><span class="sub">${esc(sub().name)}</span></div></div>
-  <div class="pick">${kinds(k, ui.unit || sub().units[0].n, 'official')}</div>
+  <div class="pick">${kinds(k, ui.unit ?? sub().units[0].n, 'official')}</div>
   <section class="goalbox"><div class="tally" aria-live="polite">${bar((t.done / t.all) * 100)}<b>${t.done === t.all ? 'You’ve done every question here' : `${t.done} of ${t.all} done`}</b></div>
   <ol class="how"><li><b>Open the question</b> and answer it on paper.</li><li><b>Open the scoring guide</b> and grade yourself.</li><li><b>Save your score</b> here.</li></ol></section>
   <section class="sift" aria-label="Choose questions">${pickBtns('year', 'Year', [[0, 'All'], ...years.map((y) => [y, y === SAMPLE ? 'Sample exam' : y])])}${pickBtns('show', 'Show', [['all', 'All'], ['todo', 'Not done'], ['done', 'Done'], ['again', 'Try again']])}
@@ -130,7 +178,7 @@ function official() {
 
 /* ---------- Exam facts ---------- */
 const pc = (v) => `${v.toFixed(1)}%`;
-const examRows = () => Object.entries(SUBJECTS).map(([k, s]) => `<tr><th scope="row"><div>${swatch(k)}<a href="#exams/${k}">${esc(s.name)}</a></div></th><td data-l="Units">${s.units.length}</td><td data-l="2027 exam">${date(s.exam.date, { weekday: 'short', month: 'long', day: 'numeric' })}, ${s.exam.time}</td><td data-l="Questions">${s.exam.mcq + s.exam.frq}</td><td data-l="Got a 3 or higher">${pc(s.scores[5])}</td></tr>`).join('');
+const examRows = () => Object.entries(SUBJECTS).map(([k, s]) => `<tr><th scope="row"><div>${swatch(k)}<a href="#exams/${k}">${esc(s.name)}</a></div></th><td data-l="Units">${s.units.filter((u) => !u.extra).length}</td><td data-l="2027 exam">${date(s.exam.date, { weekday: 'short', month: 'long', day: 'numeric' })}, ${s.exam.time}</td><td data-l="Questions">${s.exam.mcq + s.exam.frq}</td><td data-l="Got a 3 or higher">${pc(s.scores[5])}</td></tr>`).join('');
 const examTable = () => `<table class="courses"><thead><tr><th scope="col">Course</th><th scope="col">Units</th><th scope="col">2027 exam</th><th scope="col">Questions</th><th scope="col">Got a 3 or higher in 2026</th></tr></thead><tbody>${examRows()}</tbody></table>`;
 function exams() {
   const k = SUBJECTS[ui.at[0]] ? ui.at[0] : S.subject ?? 'bio', s = SUBJECTS[k], e = s.exam, [a5, a4, a3, a2, a1, pass] = s.scores, link = (u) => (S.subject && !locked() ? `<a href="#learn/${k}/${u.n}">${esc(u.title)}</a>` : esc(u.title));
@@ -140,7 +188,7 @@ function exams() {
   <div class="chips" role="group" aria-label="Choose a course">${Object.entries(SUBJECTS).map(([x, c]) => `<a href="#exams/${x}" style="--p:${c.pastel}" ${x === k ? 'aria-current="true"' : ''}>${esc(c.short)}</a>`).join('')}</div>
   <section class="exam" style="--p:${s.pastel};--c:${s.color}"><h2>${esc(s.name)}</h2><div class="examgrid"><dl class="facts">${rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>
   <div><h3>Scores students got in 2026</h3><div class="scores">${score.map(([n, v]) => `<div class="${n < 3 ? 'low' : ''}"><b>${n}</b><i style="width:${(v / 36) * 100}%"></i><span>${pc(v)}</span></div>`).join('')}</div><p class="pass"><b>${pc(pass)}</b> got a 3 or higher. <b>${pc(a5 + a4)}</b> got a 4 or 5. <b>${pc(a5)}</b> got a 5.</p></div></div>
-  <h3>Units and how much each one counts</h3><table class="data units"><thead><tr><th scope="col">Unit</th><th scope="col">Name</th><th scope="col">Topics</th><th scope="col">Share of multiple choice</th></tr></thead><tbody>${s.units.map((u) => `<tr><th scope="row">${u.n}</th><td data-l="Name">${link(u)}</td><td data-l="Topics">${u.topics.length}</td><td data-l="Share">${u.weight}</td></tr>`).join('')}</tbody></table></section>
+  <h3>Units and how much each one counts</h3><table class="data units"><thead><tr><th scope="col">Unit</th><th scope="col">Name</th><th scope="col">Topics</th><th scope="col">Share of multiple choice</th></tr></thead><tbody>${s.units.filter((u) => !u.extra).map((u) => `<tr><th scope="row">${u.n}</th><td data-l="Name">${link(u)}</td><td data-l="Topics">${u.topics.length}</td><td data-l="Share">${u.weight}</td></tr>`).join('')}</tbody></table>${s.units.some((u) => u.extra) ? '<p class="fine">Research methods are tested inside every unit: about 25% of multiple choice, and both free-response questions.</p>' : ''}</section>
   <section><h2>All eight exams</h2>${examTable()}</section>
   <section class="prose"><h2>Where this comes from</h2><p>Everything here was checked on ${CHECKED} against the College Board’s own pages: <a href="${SOURCES.dates}" target="_blank" rel="noopener">exam dates</a>, <a href="${SOURCES.scores}" target="_blank" rel="noopener">score distributions</a> and the <a href="${e.page}" target="_blank" rel="noopener">${esc(s.name)} exam page</a>. Start times can be different in some places. Your AP coordinator tells you exactly when and where to go.</p><p>A 3 is usually called passing, but each college decides which scores earn credit.</p></section>`;
 }
@@ -165,7 +213,7 @@ function cards() {
   const mine = S.cards.filter((c) => c.subject === S.subject), due = dueCards().length;
   return `<div class="top"><div><h1 tabindex="-1">Flashcards</h1><span class="sub">${esc(sub().name)}, ${plural(mine.length, 'card')}</span></div></div>
   <div class="two"><section class="box sun"><h2>${due ? `${plural(due, 'card')} ready` : 'Nothing due right now'}</h2><p>${due ? 'Rate each one honestly. Cards you know come back later, and cards you miss come back sooner.' : 'Your cards come back when it’s time to see them again. You can still practice early.'}</p><button class="btn" data-a="${due ? 'review' : 'review-all'}" ${mine.length ? '' : 'disabled'}>${due ? 'Review now' : 'Practice anyway'}</button></section>
-  <section class="box soft"><h2>Add cards from a unit</h2><p>Every key word from that unit’s lessons, with its definition.</p><div class="form">${unitSelect('card-unit', 0, '')}</div><button class="btn" data-a="unit-cards">Add these cards</button></section></div>
+  <section class="box soft"><h2>Add cards from a unit</h2><p>Every key word from that unit’s lessons, with its definition.</p><div class="form">${unitSelect('card-unit', null, '')}</div><button class="btn" data-a="unit-cards">Add these cards</button></section></div>
   <details class="box"><summary><b>Write your own card</b></summary><form class="form" data-f="own-card" style="margin-top:16px"><label for="own-t">Term<input type="text" id="own-t" maxlength="120" required value="${esc(ui.drafts['own-t'])}"></label><label for="own-d">Definition<textarea id="own-d" maxlength="600" required>${esc(ui.drafts['own-d'])}</textarea></label>${unitSelect('own-u')}<div><button class="btn">Add card</button></div></form></details>
   <section><div class="top"><h2>All cards</h2><div style="flex:0 1 300px"><label class="vh" for="search">Search cards</label><input type="search" id="search" placeholder="Search cards" value="${esc(ui.search)}"></div></div><ul class="rows" id="rows">${cardRows()}</ul></section>`;
 }
@@ -176,14 +224,14 @@ const cardRows = () => {
 
 /* ---------- About and privacy ---------- */
 const about = () => `<article class="prose"><h1 tabindex="-1">About APST</h1><p>APST is a free study guide for AP Biology, Chemistry, Environmental Science, Psychology and all four AP Physics courses.</p><p>Every topic in the College Board’s course outlines has its own page, with a clear explanation, a picture, key words and the mistakes students make most. Each unit has practice questions with answers you can open when you’re ready.</p><h2>How far to trust it</h2><p>The units, topics, exam dates and score data come straight from the College Board. The explanations and practice questions were written for APST with the help of AI, to match those topics. The College Board hasn’t reviewed them. If something doesn’t match your teacher or textbook, trust them first.</p><h2>Official practice</h2><p>Before the exam, also use the College Board’s own material: <a href="https://bluebook.collegeboard.org/students/practice" target="_blank" rel="noopener">practice in Bluebook</a>, and past free-response questions with scoring guidelines, linked on every practice page.</p><h2>Trademarks</h2><p>AP® and Advanced Placement® are trademarks registered by the College Board, which is not affiliated with, and does not endorse, this site.</p>${S.subject ? '<div><a class="btn" href="#home">Back to studying</a></div>' : '<div><button class="btn" data-a="start">Start studying</button></div>'}</article>`;
-const privacy = () => `<article class="prose"><h1 tabindex="-1">Privacy and data</h1><p>APST has no ads and no tracking. It’s for students aged 13 and up.</p>${account.on ? '<h2>Your account</h2><p>We keep your email address and, if you use Google or Apple to log in, the name and picture they share. If you choose a password, it’s stored in a scrambled form that we can’t read. Accounts run on Supabase, a database service.</p><h2>Your study data</h2><p>The topics you check off, your cards, notes and streak are saved to your account and in this browser. No other student can see them. The people who run APST can reach the database when they need to fix a problem.</p>' : '<h2>What stays on this device</h2><p>The topics you check off, your cards, notes and streak are saved in this browser. They don’t sync, and clearing your browser data removes them.</p>'}<p>What you type under a practice question stays on the page. It isn’t saved or sent anywhere.</p><h2>Delete your data</h2><p>This removes your study data${account.on ? ' from your account and this browser' : ' from this browser'}. It can’t be undone.${account.user ? ' To remove the account too, go to <a href="#account">your account</a>.' : ''}</p>${locked() ? '<p><a href="#login">Log in</a> to delete your data.</p>' : `<div><button class="btn line danger" data-a="wipe">${ui.wipe ? 'Tap again to delete everything' : 'Delete my study data'}</button></div>`}</article>`;
+const privacy = () => `<article class="prose"><h1 tabindex="-1">Privacy and data</h1><p>APST has no ads and no tracking. It’s for students aged 13 and up.</p>${account.on ? '<h2>Your account</h2><p>We keep your email address and, if you use Google or Apple to log in, the name and picture they share. If you choose a password, it’s stored in a scrambled form that we can’t read. Accounts run on Supabase, a database service.</p><h2>Your study data</h2><p>The topics you check off, your scores, mock exams, cards, notes and streak are saved to your account and in this browser. No other student can see them. The people who run APST can reach the database when they need to fix a problem.</p>' : '<h2>What stays on this device</h2><p>The topics you check off, your scores, mock exams, cards, notes and streak are saved in this browser. They don’t sync, and clearing your browser data removes them.</p>'}<p>What you type under a practice question stays on the page. It isn’t saved or sent anywhere.</p><h2>Delete your data</h2><p>This removes your study data${account.on ? ' from your account and this browser' : ' from this browser'}. It can’t be undone.${account.user ? ' To remove the account too, go to <a href="#account">your account</a>.' : ''}</p>${locked() ? '<p><a href="#login">Log in</a> to delete your data.</p>' : `<div><button class="btn line danger" data-a="wipe">${ui.wipe ? 'Tap again to delete everything' : 'Delete my study data'}</button></div>`}</article>`;
 
 /* ---------- Accounts ---------- */
 const field = (id, label, type, auto, extra = '') => `<label for="${id}">${label}<span class="with">${icon(type === 'email' ? 'mail' : 'lock', 18)}<input type="${type}" id="${id}" autocomplete="${auto}" required maxlength="200" ${extra} value="${type === 'email' ? esc(ui.drafts.email) : ''}"></span></label>`;
 const pass = (label, auto, forgot) => `<div>${forgot ? `<div class="pwrow"><label for="pw">${label}</label><a href="#forgot">Forgot password?</a></div>` : ''}${field('pw', forgot ? '' : label, 'password', auto, 'minlength="8"')}<label class="tick"><input type="checkbox" data-show> Show password</label></div>`;
 const formNote = () => `${account.notice || ui.form.error ? `<p class="err" role="alert">${esc(ui.form.error || account.notice)}</p>` : ''}`;
 const ICONS = { google: '<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.500c3.540 0 6.710 1.220 9.210 3.600l6.850-6.850C35.900 2.380 30.470 0 24 0 14.620 0 6.510 5.380 2.560 13.220l7.980 6.190C12.430 13.720 17.740 9.500 24 9.500z"/><path fill="#4285F4" d="M46.980 24.550c0-1.570-.15-3.090-.38-4.550H24v9.020h12.940c-.58 2.960-2.260 5.480-4.780 7.180l7.730 6c4.510-4.180 7.090-10.360 7.090-17.650z"/><path fill="#FBBC05" d="M10.530 28.590c-.48-1.450-.76-2.990-.76-4.590s.27-3.140.76-4.590l-7.980-6.190C.92 16.460 0 20.120 0 24c0 3.880.92 7.540 2.560 10.780l7.970-6.190z"/><path fill="#34A853" d="M24 48c6.480 0 11.930-2.130 15.890-5.810l-7.730-6c-2.150 1.450-4.920 2.300-8.160 2.300-6.260 0-11.570-4.220-13.470-9.910l-7.980 6.190C6.510 42.620 14.620 48 24 48z"/></svg>', apple: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.152 6.896c-.948 0-2.415-1.078-3.960-1.040-2.040.027-3.910 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.090 1.013 1.454 2.208 3.090 3.792 3.039 1.520-.065 2.090-.987 3.935-.987 1.831 0 2.350.987 3.960.948 1.637-.026 2.676-1.480 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.220-4.857-.026-3.040 2.480-4.494 2.597-4.559-1.429-2.090-3.623-2.324-4.390-2.376-2-.156-3.675 1.090-4.610 1.090zM15.530 3.830c.843-1.012 1.400-2.427 1.245-3.830-1.207.052-2.662.805-3.532 1.818-.780.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>' };
-const providers = () => account.providers.length ? `<div class="form">${account.providers.map((p) => `<button class="btn line" data-a="provider" data-p="${p}" ${ui.form.busy ? 'disabled' : ''}>${ICONS[p]}Continue with ${p === 'google' ? 'Google' : 'Apple'}</button>`).join('')}</div><p class="or"><span>or</span></p>` : '';
+const providers = () => account.providers.length ? `<div class="form fast">${account.providers.map((p) => `<button class="btn line lg" data-a="provider" data-p="${p}" ${ui.form.busy ? 'disabled' : ''}>${ICONS[p]}Continue with ${p === 'google' ? 'Google' : 'Apple'}</button>`).join('')}</div><p class="or"><span>or use your email</span></p>` : '';
 const go1 = (t) => `<button class="btn" ${ui.form.busy ? 'disabled' : ''}>${ui.form.busy ? 'One moment…' : t}</button>`;
 const AUTH = {
   login: () => `<h1 tabindex="-1">Log in</h1><p class="sub">Welcome back to APST</p><div class="card">${formNote()}${providers()}<form class="form" data-f="login">${field('email', 'Email', 'email', 'username', 'placeholder="you@gmail.com"')}${pass('Password', 'current-password', true)}${go1('Log in')}</form></div><p>Don’t have an account? <a href="#signup"><b>Sign up</b></a></p>`,
@@ -194,7 +242,7 @@ const AUTH = {
 const profile = () => account.user ? `<article class="prose"><h1 tabindex="-1">Your account</h1><p>You’re logged in as <b>${esc(account.user.email)}</b>. Your progress is saved to this account, so you can pick up on another device.</p><div><button class="btn" data-a="logout">Log out</button></div><h2>Password</h2>${formNote()}<form class="form narrow" data-f="newpassword">${pass('New password (8 characters or more)', 'new-password')}<div>${go1('Save password')}</div></form><h2>Delete account</h2><p>This removes your account and everything saved in it. It can’t be undone.</p><div><button class="btn line danger" data-a="delete-account">${ui.wipe ? 'Tap again to delete my account' : 'Delete my account'}</button></div></article>` : '<article class="prose"><h1 tabindex="-1">Your account</h1><p>Accounts aren’t switched on for this copy of the site. Your progress is saved in this browser.</p></article>';
 
 /* ---------- Drawing and moving around ---------- */
-const VIEWS = { home, learn, practice, cards, exams, about, privacy, account: profile };
+const VIEWS = { home, learn, practice, mock: () => mocks.view(), plan: planPage, cards, exams, about, privacy, account: profile };
 const OPEN = ['about', 'privacy', 'exams'];
 const MOVED = { guides: 'home', tutor: 'home', quiz: 'practice', frq: 'practice' }; // links from the old site
 const locked = () => account.on && !account.user;
@@ -213,7 +261,7 @@ function draw() {
   $('#view').innerHTML = html;
   const toy = $('#view .toy'); if (toy) { if (old?.dataset.toy === toy.dataset.toy) toy.replaceWith(old); else mount(toy, sub().color); }
   if (keep && keep !== 'main') { const el = document.getElementById(keep); if (el && $('#view').contains(el)) { el.focus({ preventScroll: true }); try { el.setSelectionRange(at, at); } catch { /* not a text field */ } } } else if (again) $(`#view ${again}`)?.focus({ preventScroll: true });
-  $('#nav').innerHTML = NAV.map(([v, t, i]) => `<a href="#${v}" ${v === ui.view || (v === 'home' && ui.view === 'learn') ? 'aria-current="page"' : ''}>${icon(i, 23)}${t}</a>`).join('');
+  $('#nav').innerHTML = NAV.map(([v, t, i]) => `<a href="#${v}" ${v === ui.view || (v === 'home' && ['learn', 'plan'].includes(ui.view)) ? 'aria-current="page"' : ''}>${icon(i, 23)}${t}</a>`).join('');
   $('.subj').innerHTML = k ? `${swatch(k)}<div><b>${sub().name}</b><span>Switch course</span></div>` : '<b>Choose a course</b>';
   $('.acct').innerHTML = account.on ? (account.user ? `<a href="#account">${esc(account.user.email)}</a>` : '<a href="#login">Log in</a>') : '';
   const n = streak(); $('.stk').innerHTML = `<div><b>${n ? `${n} day streak` : 'No streak yet'}</b><span>${n ? (S.days.includes(dayKey()) ? 'Done for today' : 'Finish one topic to keep it') : 'Finish a topic to start one'}</span></div>`;
@@ -231,7 +279,7 @@ function route() {
     if (v === 'learn' || v === 'practice') { // a link can open any course, unit or topic
       const k = at[0], s = Object.hasOwn(SUBJECTS, k ?? '') ? SUBJECTS[k] : null;
       if (k && !s) return swap('home');
-      if (s && k !== S.subject) { ui.review = null; ui.unit = 0; clearPast(); setSubject(k); }
+      if (s && k !== S.subject) { ui.review = null; clearPast(); setSubject(k); }
       if (s && at[1] && !(v === 'practice' && at[1] === 'official') && !(v === 'learn' && at[1].includes('.') ? allTopics(s).some((t) => t.id === at[1]) : unitOf(at[1], s))) return swap(v === 'learn' ? 'home' : 'practice');
       if (v === 'learn' && !s) return swap('home');
     }
@@ -266,14 +314,16 @@ const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { co
 const remove = (key, id, text) => { const i = S[key].findIndex((x) => x.id === id); if (i < 0) return; const [x] = S[key].splice(i, 1); save(); draw(); toast(text, () => S[key].splice(i, 0, x)); };
 const val = (id) => Number(document.getElementById(id)?.value) || 0;
 const review = (list) => { ui.review = { queue: shuffle(list).map((c) => c.id), done: 0, flip: false }; go('cards'); };
-const clearPast = () => { ui.past = { year: 0, unit: 0, show: 'all', type: '' }; ui.picked = ''; };
-const fresh = () => Object.assign(ui, { past: { year: 0, unit: 0, show: 'all', type: '' }, picked: '', review: null, wipe: false, drafts: {}, picks: {}, shown: {}, form: {}, search: '', next: '', unit: 0 });
+const clearPast = () => { ui.past = { year: 0, unit: '', show: 'all', type: '' }; ui.picked = ''; ui.unit = null; ui.ask = 'all'; };
+const fresh = () => { clearPast(); Object.assign(ui, { review: null, wipe: false, drafts: {}, picks: {}, shown: {}, opened: {}, sure: '', form: {}, search: '', next: '' }); };
 async function unitCards(n) {
   try { const m = await import(`../lessons/${S.subject}-${n}.js`), all = Object.values(parseLessons(m.default)).flatMap((t) => t.terms), added = addCards(S.subject, all.map((t) => ({ ...t, unit: n }))); draw(); toast(added ? `${plural(added, 'card')} added to your deck.` : 'You already have those cards.'); }
   catch (e) { console.error(e); toast('Those cards didn’t load. Try again.'); }
 }
 
+const mocks = mockExam({ ui, esc, plural, bar, out, sub, load, loading, draw, sound, topicLink, toast, date, unitName, top: top0 });
 const ACTIONS = {
+  ...mocks.actions,
   start: () => (locked() ? go('signup') : S.subject ? go('home') : pick('home')),
   reload: () => location.reload(),
   pick: () => pick('home'), physics: () => (ui.view ? choices(true) : pick('home', true)), courses: () => choices(false),
@@ -283,7 +333,7 @@ const ACTIONS = {
     if (!ready) return toast('One moment. The page is still loading.');
     const k = b.dataset.k, to = b.dataset.to || '';
     if (locked()) { $('#picker').close(); return join({ k, to }); }
-    if (k !== S.subject) { Object.assign(ui, { review: null, search: '', unit: 0 }); clearPast(); }
+    if (k !== S.subject) { Object.assign(ui, { review: null, search: '' }); clearPast(); }
     setSubject(k); $('#picker').close();
     const next = to || (ui.pending && !/^(learn|exams|about|privacy)/.test(ui.pending) ? ui.pending : 'home'); ui.pending = '';
     go(next);
@@ -294,16 +344,18 @@ const ACTIONS = {
   mark() { const c = S.cards.find((x) => x.id === ui.review.queue[0]), t = selection.trim(); if (!t || !c.definition.includes(t)) return toast('Select some words in the definition first.'); c.marks.push(t); selection = ''; save(); draw(); },
   unmark() { S.cards.find((x) => x.id === ui.review.queue[0]).marks = []; save(); draw(); },
   'del-card': (b) => remove('cards', b.dataset.id, 'Card deleted.'),
-  'unit-cards': (b) => unitCards(Number(b.dataset.u) || val('card-unit')),
+  'unit-cards': (b) => unitCards(Number(b.dataset.u ?? val('card-unit'))),
   choose(b) { const i = Number(b.dataset.i); ui.picks[b.dataset.id] = ui.picks[b.dataset.id] === i ? undefined : i; sound('tap', i + 2); draw(); },
   reveal(b) {
     const id = b.dataset.id, open = !ui.shown[id]; ui.shown[id] = open;
     if (open) { studied(); save(); const [, i] = id.match(/\d-m(\d+)$/) ?? []; if (i === undefined) sound('flip'); else sound(ui.picks[id] === load('practice', S.subject, ui.unit).mcq[i].answer ? 'right' : 'flip'); }
     draw();
   },
+  ask(b) { ui.ask = b.dataset.v; sound('tap'); draw(); },
+  'ask-open'(b) { const id = b.dataset.id, open = !ui.opened[id]; ui.opened = open ? { [id]: true } : {}; sound('tap'); draw(); if (open) { const el = document.getElementById(id), y = el.getBoundingClientRect().top; if (y < 0 || y > innerHeight * 0.6) el.scrollIntoView({ block: 'start' }); } },
   past(b) { const { k, v } = b.dataset; ui.past[k] = k === 'year' ? Number(v) : v; ui.picked = ''; sound('tap'); draw(); },
-  'past-unit'(b) { clearPast(); ui.past.unit = Number(b.dataset.u); location.hash = `#practice/${S.subject}/official`; },
-  'past-clear': () => { clearPast(); draw(); $('#view h1').focus({ preventScroll: true }); },
+  'past-unit'(b) { clearPast(); ui.past.unit = Number(b.dataset.u); ui.unit = ui.past.unit; location.hash = `#practice/${S.subject}/official`; },
+  'past-clear': () => { const n = ui.unit; clearPast(); ui.unit = n; draw(); $('#view h1').focus({ preventScroll: true }); },
   // Chooses from what is showing, and prefers questions that still need work.
   'past-pick'() {
     const list = filterPast(pastOf(S.subject), ui.past, S.tried), left = list.filter((q) => !S.tried[q.id]), from = (left.length ? left : list).filter((q, _, a) => a.length === 1 || q.id !== ui.picked);
@@ -327,11 +379,12 @@ async function submit(work, done) {
   draw(); if (ui.form.error && $('#pw')) $('#pw').value = pw;
 }
 const FORMS = {
+  mock: () => mocks.form(),
   login() { submit((pw) => logIn(ui.drafts.email.trim(), pw)); },
   signup() { submit((pw) => signUp(ui.drafts.email.trim(), pw)); },
   forgot() { submit(async () => (await sendReset(ui.drafts.email.trim())) ?? { check: true }); },
   newpassword() { submit((pw) => setPassword(pw), () => { toast('Your password is saved.'); if (ui.view === 'newpassword') go('home'); }); },
-  'own-card'() { const n = addCards(S.subject, [{ term: $('#own-t').value.trim(), definition: $('#own-d').value.trim(), unit: val('own-u') }]); if (n) { ui.drafts['own-t'] = ui.drafts['own-d'] = ''; draw(); } toast(n ? 'Card added.' : 'You already have a card for that term.'); },
+  'own-card'() { const n = addCards(S.subject, [{ term: $('#own-t').value.trim(), definition: $('#own-d').value.trim(), unit: $('#own-u').value === '' ? null : val('own-u') }]); if (n) { ui.drafts['own-t'] = ui.drafts['own-d'] = ''; draw(); } toast(n ? 'Card added.' : 'You already have a card for that term.'); },
 };
 
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) ACTIONS[b.dataset.a]?.(b); });
@@ -346,11 +399,12 @@ document.addEventListener('change', (e) => {
   const t = e.target;
   if ('show' in t.dataset) $('#pw').type = t.checked ? 'text' : 'password';
   if (t.id === 'practice-unit') go(`practice/${S.subject}/${t.value}${ui.at[2] ? `/${ui.at[2]}` : ''}`);
-  if (t.id === 'past-unit') { ui.past.unit = Number(t.value); ui.picked = ''; draw(); }
+  if (t.id === 'past-unit') { ui.past.unit = t.value === '' ? '' : Number(t.value); ui.picked = ''; draw(); }
   if (t.id === 'past-type') { ui.past.type = t.value; ui.picked = ''; draw(); }
+  if (t.dataset.mock) mocks.change(t);
   if (t.dataset.past) {
-    const id = t.dataset.past, all = pastOf(S.subject), q = all.find((x) => x.id === id); setTried(id, t.value === '' ? null : { s: t.value === 'x' ? null : Number(t.value), d: dayKey() });
-    if (t.value !== '') sound(tally(all, S.tried).done === all.length ? 'done' : t.value !== 'x' && Number(t.value) / q.points < RETRY ? 'tap' : 'right');
+    const id = t.dataset.past, all = pastOf(S.subject), points = Number(t.dataset.pts); setTried(id, t.value === '' ? null : { s: t.value === 'x' ? null : Number(t.value), d: dayKey() });
+    if (t.value !== '') sound(tally(all, S.tried).done === all.length ? 'done' : t.value !== 'x' && Number(t.value) / points < RETRY ? 'tap' : 'right');
     draw();
   }
   if (t.dataset.topic) { const id = t.dataset.topic, u = unitOf(id.split('.')[0]); setDone(S.subject, id, t.checked); const n = doneIn(S.subject, u); if (t.checked) sound(n === u.topics.length ? 'done' : 'tap', n); draw(); }
@@ -360,6 +414,7 @@ document.addEventListener('selectionchange', () => { const s = getSelection(); i
 document.addEventListener('keydown', (e) => {
   if (e.target.closest('input,textarea,select,button,a,summary,dialog') || e.metaKey || e.ctrlKey || e.altKey) return;
   const n = '1234'.indexOf(e.key);
+  if (ui.view === 'mock') return mocks.key(e);
   if (ui.view === 'cards' && ui.review?.queue.length) { if (e.key === ' ') { e.preventDefault(); ACTIONS.flip(); } else if (n >= 0 && ui.review.flip) ACTIONS.rate({ dataset: { r: n } }); }
 });
 

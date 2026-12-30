@@ -18,7 +18,7 @@ for (const c of COURSES) test(`${c.name}: College Board questions`, () => {
   for (const u of c.units) assert.ok(all.some((q) => q.units.includes(u.n)), `Unit ${u.n} has no questions`);
 });
 test('choosing questions by year, unit, type and progress', () => {
-  const all = pastOf('bio'), any = { year: 0, unit: 0, show: 'all', type: '' }, [a, b, c] = all, tried = { [a.id]: { s: 2 }, [b.id]: { s: 8 }, [c.id]: { s: null } };
+  const all = pastOf('bio'), any = { year: 0, unit: '', show: 'all', type: '' }, [a, b, c] = all, tried = { [a.id]: { s: 2 }, [b.id]: { s: 8 }, [c.id]: { s: null } };
   assert.equal(filterPast(all, any, {}).length, all.length);
   assert.ok(filterPast(all, { ...any, year: 2025 }, {}).every((q) => q.year === 2025));
   assert.ok(filterPast(all, { ...any, unit: 3 }, {}).every((q) => q.units.includes(3)));

@@ -149,7 +149,7 @@ export function parsePractice(src) {
   const mcq = [], frq = []; let q = null, part = null;
   const lines = src.replace(/\r/g, '').split('\n');
   for (let i = 0; i < lines.length; i++) {
-    const l = lines[i].trimEnd(); if (!l) continue;
+    const l = lines[i].trimEnd(); if (!l || l.startsWith('~ ')) continue; // ~ lines check our arithmetic in the tests
     if (l.startsWith('q ')) { const [topic, question] = cut(l.slice(2), 2); q = { topic, question, pic: '', right: '', wrong: [], why: '' }; part = null; mcq.push(q); }
     else if (l.startsWith('f ')) { const [topics, title] = cut(l.slice(2), 2); q = { topics: topics.split(/,\s*/), title, stem: [], pic: '', parts: [] }; part = null; frq.push(q); }
     else if (l[0] === '@') { const b = [l]; while (lines[i + 1]?.trim()) b.push(lines[++i].trimEnd()); q.pic += picture(b); }
@@ -168,7 +168,7 @@ export function parsePractice(src) {
   for (const x of mcq) {
     const all = [x.right, ...x.wrong]; let h = 7; for (const c of x.question) h = (h * 31 + c.codePointAt(0)) >>> 0;
     if (all.every((v) => /^[−-]?[\d.,]+/.test(v))) { const n = (v) => Number(v.replace('−', '-').replace(/,/g, '').match(/^-?[\d.]+/)[0]); all.sort((a, b) => n(a) - n(b)); }
-    else for (let i = all.length - 1; i > 0; i--) { h = (h * 1103515245 + 12345) >>> 0; const j = (h >>> 8) % (i + 1); [all[i], all[j]] = [all[j], all[i]]; }
+    else for (let i = all.length - 1; i > 0; i--) { h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) >>> 0; h = Math.imul(h ^ (h >>> 12), 0x297a2d39) >>> 0; const j = (h ^ (h >>> 15)) >>> 0; [all[i], all[j % (i + 1)]] = [all[j % (i + 1)], all[i]]; }
     x.options = all; x.answer = all.indexOf(x.right);
   }
   return { mcq, frq };

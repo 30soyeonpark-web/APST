@@ -22,6 +22,12 @@ function cutOff(src) {
   }
   return bad;
 }
+// "~ 2 * 9.8 = 19.6" is a sum someone can check: the left side has to work out to the right side, give or take 1.5% for rounding.
+const { sqrt, sin: rs, cos: rc, tan: rt, asin, atan, log10, log: ln, exp, PI: pi, abs } = Math, r = pi / 180;
+const sums = (src) => src.split('\n').filter((l) => l.startsWith('~ ')).filter((l) => {
+  const [left, right] = l.slice(2).split(' = '), v = new Function('sqrt', 'sin', 'cos', 'tan', 'asin', 'atan', 'log', 'ln', 'exp', 'pi', 'abs', `return ${left}`)(sqrt, (d) => rs(d * r), (d) => rc(d * r), (d) => rt(d * r), (x) => asin(x) / r, (x) => atan(x) / r, log10, ln, exp, pi, abs), want = Number(right);
+  return !Number.isFinite(want) || !(Math.abs(v - want) <= Math.max(1e-9, Math.abs(want) * 0.015));
+});
 for (const c of COURSES) for (const u of c.units) {
   const id = `${c.id}-${u.n}`; if (only && !id.startsWith(only)) continue;
   test(`${c.name} Unit ${u.n}`, async () => {
@@ -36,7 +42,21 @@ for (const c of COURSES) for (const u of c.units) {
     assert.ok(mcq.length >= 6, `${mcq.length} multiple choice`); assert.ok(frq.length >= 1);
     for (const q of mcq) { assert.ok(ids.has(q.topic), `${q.topic}: ${q.question}`); assert.equal(new Set(q.options).size, 4, q.question); assert.ok(q.why.length > 20, q.question); assert.equal(q.options[q.answer], q.right); }
     for (const q of frq) { assert.ok(q.topics.every((t) => ids.has(t)), q.title); assert.ok(q.stem.length && q.parts.length >= 3, q.title); for (const p of q.parts) assert.ok(p.earns.length && p.earns.length <= p.points + 1 && p.model.length, `${q.title}: ${p.task}`); }
-    assert.deepEqual([...cutOff(src), ...cutOff(raw)], []);
+    assert.deepEqual([...cutOff(src), ...cutOff(raw)], []); assert.deepEqual(sums(raw), []);
     assert.doesNotMatch(src + raw, /—/, 'long dash');
+  });
+}
+
+// Mock exams: the real number of questions, shared between units the way the College Board weights them.
+for (const c of COURSES) {
+  if (only && !`mock-${c.id}`.startsWith(only)) continue;
+  test(`${c.name} mock exam`, async () => {
+    const raw = (await import(new URL(`mock/${c.id}-1.js`, root))).default, { mcq } = parsePractice(raw), topics = new Set(c.units.flatMap((u) => u.topics.map((t) => t.id))), letters = [0, 0, 0, 0];
+    assert.equal(mcq.length, c.exam.mcq);
+    assert.equal(new Set(mcq.map((q) => q.question)).size, mcq.length, 'the same question twice');
+    for (const q of mcq) { assert.ok(topics.has(q.topic), `${q.topic}: ${q.question}`); assert.equal(new Set(q.options).size, 4, q.question); assert.ok(q.options.every(Boolean) && q.why.length > 20, q.question); letters[q.answer]++; }
+    for (const u of c.units.filter((x) => !x.extra)) { const [lo, hi] = u.weight.match(/\d+/g).map((n) => (Number(n) / 100) * mcq.length), n = mcq.filter((q) => q.topic.startsWith(`${u.n}.`)).length; assert.ok(n >= lo - 1 - (c.id === 'psy' ? 2 : 0) && n <= hi + 1, `Unit ${u.n} has ${n}, not ${lo} to ${hi}`); }
+    assert.ok(Math.min(...letters) >= mcq.length * 0.12 && Math.max(...letters) <= mcq.length * 0.42, `answers: ${letters}`);
+    assert.deepEqual(cutOff(raw), []); assert.deepEqual(sums(raw), []); assert.doesNotMatch(raw, /\u2014/, 'long dash');
   });
 }

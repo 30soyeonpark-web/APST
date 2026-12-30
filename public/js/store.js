@@ -3,7 +3,7 @@ import { CARDS } from './content.js';
 
 const GUEST = 'apst.v1';
 let KEY = GUEST;
-const blank = () => ({ at: 0, subject: null, days: [], cards: [], seeded: [], done: {}, tried: {} });
+const blank = () => ({ at: 0, subject: null, days: [], cards: [], seeded: [], done: {}, tried: {}, plan: {}, mock: {}, results: {} });
 // Keeps only what the site still uses, so work from the old AI version is dropped.
 const tidy = (data) => { const b = blank(); for (const k of Object.keys(b)) if (data?.[k] !== undefined) b[k] = data[k]; return b; };
 
@@ -56,7 +56,7 @@ export function setSubject(k) {
 export function addCards(subject, cards) {
   const have = new Set(S.cards.filter((c) => c.subject === subject).map((c) => c.term.toLowerCase()));
   const fresh = cards.filter((c) => c.term && c.definition && !have.has(c.term.toLowerCase()) && have.add(c.term.toLowerCase()));
-  S.cards.push(...fresh.map((c) => ({ id: uid(), subject, unit: c.unit | 0, term: c.term, definition: c.definition, due: 0, gap: 0, marks: [], note: '' })));
+  S.cards.push(...fresh.map((c) => ({ id: uid(), subject, unit: c.unit ?? null, term: c.term, definition: c.definition, due: 0, gap: 0, marks: [], note: '' })));
   save();
   return fresh.length;
 }

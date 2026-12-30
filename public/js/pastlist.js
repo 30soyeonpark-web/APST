@@ -116,18 +116,18 @@ const RAW = {
   ],
   psy: [
     ...year('psy', 2026, 'psychology', [
-      '3|2|4.7 5.1|Does missing a phone call make students anxious?',
-      '6|7|2.4 2.6|What helps you remember something you just learned?']),
+      '3|2|4.7 5.1 0.7|Does missing a phone call make students anxious?',
+      '6|7|2.4 2.6 0.7|What helps you remember something you just learned?']),
     ...year('psy', 2025, 'psychology', [
-      '3|2|2.7 2.6|How false details change what people remember from a video',
-      '6|8|4.3|Do people do better when others are around?'], { set: 1 }),
+      '3|2|2.7 2.6 0.7|How false details change what people remember from a video',
+      '6|8|4.3 0.7|Do people do better when others are around?'], { set: 1 }),
     ...year('psy', 2025, 'psychology', [
-      '3|2|4.7 3.7|Do dogs react when a person cries?',
-      '6|9|4.3|What makes people more likely to help in an emergency?'], { set: 2 }),
-    ...[[1, ['2|2|3.4 3.6 2.4 1.6 1.4|A boy at a science museum: apply seven terms', '3|5|2.6 4.6 4.5|Does the color of the paper change what students remember?']], [2, ['2|2|2.1 4.6 4.3 2.7 4.1|A championship basketball game: apply seven terms', '3|5|4.7 4.5 5.1 2.8|Do motivational statements lower test anxiety?']]].flatMap(([set, lines]) => year('psy', 2024, 'psychology', lines, { set, types: [['Older: concept application', 7, 25], ['Older: research design', 7, 25]], note: 'From the older exam. Use it to practice terms and research methods. Today’s exam asks an AAQ and an EBQ.' })),
+      '3|2|4.7 3.7 0.7|Do dogs react when a person cries?',
+      '6|9|4.3 0.7|What makes people more likely to help in an emergency?'], { set: 2 }),
+    ...[[1, ['2|2|3.4 3.6 2.4 1.6 1.4|A boy at a science museum: apply seven terms', '3|5|2.6 4.6 4.5 0.2|Does the color of the paper change what students remember?']], [2, ['2|2|2.1 4.6 4.3 2.7 4.1|A championship basketball game: apply seven terms', '3|5|4.7 4.5 5.1 2.8 0.2|Do motivational statements lower test anxiety?']]].flatMap(([set, lines]) => year('psy', 2024, 'psychology', lines, { set, types: [['Older: concept application', 7, 25], ['Older: research design', 7, 25]], note: 'From the older exam. Use it to practice terms and research methods. Today’s exam asks an AAQ and an EBQ.' })),
     ...guide('psy', 'psychology', 175, '158 3.7 B, 159 5.4 D, 159 3.6 B, 160 2.4 D, 160 2.2 B, 160 2.2 C, 161 2.2 C, 161 1.6 C, 161 3.8 B, 161 5.4 A, 162 3.1 B, 162 4.2 C, 163 4.2 A, 163 4.2 C, 163 3.4 A, 164 5.5 C, 164 2.2 C, 165 3.4 A, 165 1.1 B, 165 1.1 B, 166 1.1 D', [
-      '166|176|2.3 3.4|Does a daily multivitamin protect memory as people age?',
-      '169|181|1.5|Should schools start later in the morning?']),
+      '166|176|2.3 3.4 0.7|Does a daily multivitamin protect memory as people age?',
+      '169|181|1.5 0.7|Should schools start later in the morning?']),
   ],
   phy: [
     ...year('phy', 2026, 'physics-1', [
