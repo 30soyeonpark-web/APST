@@ -124,8 +124,6 @@ Two people drank the same glucose solution. Their blood glucose was measured for
 @graph Time (h) | Blood glucose (mg/dL)
 Person 1: 0,85 0.5,140 1,120 2,90 3,85
 Person 2: 0,130 0.5,220 1,260 2,240 3,200
-. 1.0 100 Person 1
-. 1.0 285 Person 2
 
 a 1 | Describe the role of insulin.
 * It causes cells to take in glucose, which lowers blood glucose
@@ -205,8 +203,6 @@ Scientists measured cyclin and the activity of its kinase (Cdk) as cells divided
 @graph Time (h) | Relative amount (%)
 ~Cyclin: 0,5 6,30 12,70 18,100 20,10 24,5
 Cdk activity: 0,3 12,5 16,25 18,95 20,5 24,3
-. 6 48 Cyclin
-. 12 22 Cdk activity
 
 a 1 | Describe how Cdk activity relates to the amount of cyclin.
 * Activity is high only when cyclin is high

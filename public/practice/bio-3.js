@@ -257,8 +257,6 @@ An enzyme from bacteria that live in hot springs works best at 72 °C. The same 
 @graph Temperature (°C) | Relative activity (%)
 ~Human: 10,18 25,60 37,100 45,55 55,5 65,0
 ~Hot spring: 20,3 40,18 60,70 72,100 85,65 95,10
-. 24 92 Human
-. 84 92 Hot spring
 
 a 1 | Describe how the activity of the human enzyme changes between 37 °C and 55 °C.
 * It drops quickly to near zero

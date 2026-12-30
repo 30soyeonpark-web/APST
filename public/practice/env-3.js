@@ -201,8 +201,6 @@ The graph shows a country’s birth and death rates over 200 years.
 @graph Year since start | Rate per 1,000
 ~Births: 0,40 50,40 100,30 150,15 200,11
 ~Deaths: 0,38 50,18 100,10 150,9 200,10
-. 60 43 Births
-. 40 12 Deaths
 
 a 1 | Identify the period in which the population grew fastest.
 * About year 50 (years 50 to 100)

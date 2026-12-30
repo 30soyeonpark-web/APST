@@ -74,9 +74,6 @@ Sensors in a sunny city measured three pollutants through one day.
 ~NO: 4,20 7,140 10,40 13,15 16,20 19,30
 ~NO₂: 4,30 7,60 10,120 13,60 16,40 19,45
 ~Ozone: 4,10 7,15 10,60 13,130 16,150 19,60
-. 7.4 150 NO
-. 10.4 128 NO₂
-. 16 160 Ozone
 
 a 1 | Explain why NO peaks at about 7 a.m.
 * Cars release it in morning traffic

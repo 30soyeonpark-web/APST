@@ -17,10 +17,8 @@ q 9.4 | The graph shows a gas that goes from state A to state B. How much work i
 ~ -(300*0.02) = -6
 @graph Volume (m³) | Pressure (Pa)
 Process: 0.01,300 0.03,300
-*A: 0.01,300
-*B: 0.03,300
-. 0.012 330 A
-. 0.028 330 B
+. 0.01 300 A
+. 0.03 300 B
 
 + −6.0 J
 - +6.0 J

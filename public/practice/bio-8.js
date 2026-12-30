@@ -182,8 +182,6 @@ On a rocky shore, scientists removed a sea star that eats mussels. They counted 
 @graph Years after removal | Number of species
 With sea stars: 0,15 2,15 4,16 6,15 8,15 10,16
 Sea stars removed: 0,15 2,10 4,8 6,4 8,2 10,1
-. 7 17.4 With sea stars
-. 6.6 6.5 Sea stars removed
 
 a 1 | Describe the effect of removing the sea star.
 * The number of species fell from 15 to 1

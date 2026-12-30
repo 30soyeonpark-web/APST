@@ -89,7 +89,7 @@ function graph(head, lines) {
   series.forEach((s, i) => { const p = s.pts.map(([x, y]) => [X(x), Y(y)]); g += s.kind === '*' ? p.map(([x, y]) => `<circle cx="${r1(x)}" cy="${r1(y)}" r="4.5" fill="${color[i]}"/>`).join('') : `<path d="${s.kind === '~' && p.length > 2 ? curve(p) : `M${p.map(([x, y]) => `${r1(x)} ${r1(y)}`).join('L')}`}" fill="none" stroke="${color[i]}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`; });
   for (const [x, y, t] of dots) { const px = X(x), py = Y(y), end = px + width(t) + 12 > W; g += `<circle cx="${r1(px)}" cy="${r1(py)}" r="4" fill="#17191c"/>${text(r1(end ? px - 9 : px + 9), r1(py < T + 14 ? py + 4 : py - 14), t, end ? 'end' : 'start', '', 13)}`; }
   if (/\(/.test(yl)) { g += text(L - 7, Y(y1), num(y1), 'end', '', 13) + text(L - 7, Y(y0), num(y0), 'end', '', 13); if (y0 < 0) g += text(L - 7, Y(0), '0', 'end', '', 13); }
-  if (/\(/.test(xl)) g += text(L, B + 14, num(x0), 'middle', '', 13) + text(W - 14, B + 14, num(x1), 'middle', '', 13);
+  if (/\(/.test(xl)) g += text(L, B + 14, num(x0), y0 < 0 ? 'start' : 'middle', '', 13) + text(W - 14, B + 14, num(x1), 'middle', '', 13);
   g += text((L + W - 14) / 2, B + (/\(/.test(xl) ? 28 : 18), xl) + `<text transform="translate(${/\(/.test(yl) ? 14 : 20} ${(T + B) / 2}) rotate(-90)" text-anchor="middle">${svgText(yl)}</text>`;
   let h = B + (/\(/.test(xl) ? 42 : 32);
   if (series.length > 1) series.forEach((s, i) => { g += `<rect x="${L}" y="${h}" width="13" height="13" rx="4" fill="${color[i]}"/>${text(L + 20, h + 7, s.name, 'start')}`; h += 21; });
