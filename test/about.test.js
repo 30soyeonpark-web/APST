@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { SUBJECTS } from '../public/js/content.js';
 import { both, piece, spin, turn, MID } from '../public/js/ring.js';
 globalThis.matchMedia ??= () => ({ matches: false, addEventListener() {} });
-const { aboutHTML, dots } = await import('../public/js/about.js');
+const { aboutHTML } = await import('../public/js/about.js'), { dots } = await import('../public/js/dots.js');
 
 test('the 100 dots always add up to 100 and stay within 1 of the real percentages', () => {
   for (const [k, s] of Object.entries(SUBJECTS)) { const n = dots(s.scores); assert.equal(n.length, 5, k); assert.equal(n.reduce((a, b) => a + b, 0), 100, k); n.forEach((v, i) => assert.ok(Math.abs(v - s.scores[i]) < 1.001, `${k} ${5 - i}`)); }

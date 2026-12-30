@@ -9,6 +9,8 @@ import { openPaper } from './printout.js';
 import { icon, logo, mark } from './art.js';
 import { emblem, dial } from './emblem.js';
 import { aboutHTML, mountAbout } from './about.js';
+import { hundred, TINTS } from './dots.js';
+import { mountFront } from './front.js';
 import { play, change, isPlaying, sound, quiet, hush } from './chime.js';
 import { toyHTML, mount, TOY_OF } from './toys.js';
 import { openBook } from './book.js';
@@ -35,7 +37,7 @@ const unitName = (n) => unitOf(n)?.title;
 const NAV = [['home', 'Units', 'book'], ['practice', 'Practice', 'quiz'], ['mock', 'Mock exam', 'clock'], ['cards', 'Cards', 'cards'], ['exams', 'Exam facts', 'info']];
 
 // What is on screen right now. Nothing here needs to outlive the visit.
-const ui = { view: '', at: [], review: null, drafts: {}, picks: {}, shown: {}, search: '', pending: '', form: {}, next: '', unit: null, past: { year: 0, unit: '', show: 'all', type: '' }, picked: '', ask: 'all', opened: {}, sure: '', noclock: false, missed: true };
+const ui = { view: '', at: [], review: null, drafts: {}, picks: {}, out: {}, shown: {}, search: '', pending: '', form: {}, next: '', unit: null, past: { year: 0, unit: '', show: 'all', type: '' }, picked: '', ask: 'all', opened: {}, sure: '', noclock: false, missed: true };
 let ready = false, broken = '', selection = '';
 const top0 = () => scrollTo({ top: 0, behavior: 'instant' });
 const bar = (pct) => `<i class="bar"><i style="width:${pct}%"></i></i>`;
@@ -65,7 +67,7 @@ function home() {
   const more = [exam, n ? `<span class="small-only">${n} day streak</span>` : ''].filter(Boolean).join('. ');
   return `<section class="today"><div><h1 tabindex="-1">${esc(s.name)}</h1><p>${counted(s).length} units${s.units.some((u) => u.extra) ? ' plus research methods' : ''}, ${topics.length} topics, in the same order as the College Board’s course outline.</p>${more ? `<p>${more}</p>` : ''}${next ? `<a class="btn lg" href="#learn/${k}/${next.id}">${count ? 'Continue with' : 'Start with'} ${next.id}</a>` : '<a class="btn lg" href="#practice">Practice questions</a>'}</div>${toyHTML(...TOY_OF(k))}</section>
   ${thisWeek(due)}
-  <section><h2>Choose a unit</h2><div class="tiles">${s.units.map((u) => { const d = doneIn(k, u), all = u.topics.length; return `<a class="unit" href="#learn/${k}/${u.n}"><strong>${u.n}</strong><b>${esc(u.title)}</b><span>${bar((d / all) * 100)}${d === all ? 'Unit complete' : d ? `${d} of ${all} topics done` : `${all} topics`}<em>${u.extra ? '25% of multiple choice' : `${u.weight} of the exam`}</em></span></a>`; }).join('')}</div></section>
+  <section><h2>Choose a unit</h2><div class="tiles">${s.units.map((u) => { const d = doneIn(k, u), all = u.topics.length; return `<a class="unit" href="#learn/${k}/${u.n}">${dial(d / all, d === all ? icon('ok', 22) : u.n, 56)}<b>${esc(u.title)}</b><span>${d === all ? 'Unit complete' : d ? `${d} of ${all} topics done` : `${all} topics`}<em>${u.extra ? '25% of multiple choice' : `${u.weight} of the exam`}</em></span></a>`; }).join('')}</div></section>
 `;
 }
 
@@ -143,9 +145,9 @@ function practice() {
   <div class="pick"><div class="form">${unitSelect('practice-unit', n, '')}</div>${kinds(k, n, kind)}</div>`;
   if (!data) return head + loading('practice', k, n);
   const note = `<p class="fine">These are original questions written for APST in the style of the exam. </p><section class="next"><p><b>Ready for real exam questions?</b><br>${plural(unitPast(k, n), 'College Board question')} on this unit, with official answers.</p><button class="btn line" data-a="past-unit" data-u="${n}">See the questions</button></section>`;
-  if (kind === 'mcq') return `${head}<p>Choose an answer, then press Show answer when you’re ready to check.</p><ol class="qs">${data.mcq.map((q, i) => {
+  if (kind === 'mcq') return `${head}<p>Choose an answer, then press Show answer when you’re ready to check. Tap the ✕ to cross out a choice you know is wrong.</p><ol class="qs">${data.mcq.map((q, i) => {
     const id = `${k}-${n}-m${i}`, pick = ui.picks[id], open = ui.shown[id];
-    return `<li class="q" id="${id}"><p class="sub">Question ${i + 1}</p><h2>${inline(q.question)}</h2>${q.pic}<div class="opts" role="group" aria-label="Choices">${q.options.map((o, j) => { const good = open && j === q.answer, bad = open && j === pick && j !== q.answer; return `<button class="opt ${good ? 'good' : bad ? 'bad' : ''}" data-a="choose" data-id="${id}" data-i="${j}" aria-pressed="${pick === j}" ${open ? 'disabled' : ''}><strong>${L[j]}</strong><span>${inline(o)}</span>${good ? `${icon('ok', 24, '#17683f')}<span class="vh">Right answer</span>` : bad ? `${icon('no', 24, '#a3243b')}<span class="vh">Your choice</span>` : ''}</button>`; }).join('')}</div>
+    return `<li class="q" id="${id}"><p class="sub">Question ${i + 1}</p><h2>${inline(q.question)}</h2>${q.pic}<div class="opts" role="group" aria-label="Choices">${q.options.map((o, j) => { const good = open && j === q.answer, bad = open && j === pick && j !== q.answer; const gone = ui.out[id]?.includes(j); return `<div class="optrow ${gone ? 'gone' : ''}"><button class="opt ${good ? 'good' : bad ? 'bad' : ''}" data-a="choose" data-id="${id}" data-i="${j}" aria-pressed="${pick === j}" ${open ? 'disabled' : ''}><strong>${L[j]}</strong><span>${inline(o)}</span>${good ? `${icon('ok', 24, '#17683f')}<span class="vh">Right answer</span>` : bad ? `${icon('no', 24, '#a3243b')}<span class="vh">Your choice</span>` : ''}</button>${open ? '' : `<button class="x" data-a="cross" data-id="${id}" data-i="${j}" aria-pressed="${Boolean(gone)}" aria-label="Cross out ${L[j]}">${icon('no', 20)}</button>`}</div>`; }).join('')}</div>
     <div class="acts"><button class="btn ${open ? 'line' : ''}" data-a="reveal" data-id="${id}" aria-expanded="${Boolean(open)}">${open ? 'Hide answer' : 'Show answer'}</button></div>
     ${open ? `<div class="why" role="status"><p><b>${pick === undefined ? `The answer is ${L[q.answer]}.` : pick === q.answer ? `Correct. The answer is ${L[q.answer]}.` : `Not quite. The answer is ${L[q.answer]}.`}</b> ${inline(q.why)}</p><p>Study it: ${topicLink(q.topic)}</p></div>` : ''}</li>`;
   }).join('')}</ol>${note}`;
@@ -213,7 +215,7 @@ function exams() {
   const score = [[5, a5], [4, a4], [3, a3], [2, a2], [1, a1]];
   return `${examHead(k)}
   <section class="exam" style="--p:${s.pastel};--c:${s.color}"><h2>${esc(s.name)}</h2><div class="examgrid"><dl class="facts">${rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>
-  <div><h3>Scores students got in 2026</h3><div class="scores">${score.map(([n, v]) => `<div class="${n < 3 ? 'low' : ''}"><b>${n}</b><i style="width:${(v / 36) * 100}%"></i><span>${pc(v)}</span></div>`).join('')}</div><p class="pass"><b>${pc(pass)}</b> got a 3 or higher. <b>${pc(a5 + a4)}</b> got a 4 or 5. <b>${pc(a5)}</b> got a 5.</p></div></div>
+  <div><h3>Scores students got in 2026</h3><div class="scores">${score.map(([n, v], i) => `<button data-a="only" data-n="${n}" aria-pressed="false" aria-label="Score ${n}, ${pc(v)} of students"><b>${n}</b><i style="width:${(v / 36) * 100}%;--h:${TINTS[i]}"></i><span>${pc(v)}</span></button>`).join('')}</div>${hundred(s.scores)}<p class="fine">Each dot is about 1 of every 100 students. Choose a score to find its dots.</p><p class="pass"><b>${pc(pass)}</b> got a 3 or higher. <b>${pc(a5 + a4)}</b> got a 4 or 5. <b>${pc(a5)}</b> got a 5.</p></div></div>
   <h3>Units and how much each one counts</h3><table class="data units"><thead><tr><th scope="col">Unit</th><th scope="col">Name</th><th scope="col">Topics</th><th scope="col">Share of multiple choice</th></tr></thead><tbody>${counted(s).map((u) => `<tr><th scope="row">${u.n}</th><td data-l="Name">${link(u)}</td><td data-l="Topics">${u.topics.length}</td><td data-l="Share">${u.weight}</td></tr>`).join('')}</tbody></table>${s.units.some((u) => u.extra) ? '<p class="fine">Research methods are tested inside every unit: about 25% of multiple choice, and both free-response questions.</p>' : ''}</section>
   <section><h2>All eight exams</h2>${examTable()}</section>
   <section class="prose"><h2>Where this comes from</h2><p>Everything here was checked on ${CHECKED} against the College Board’s own pages: <a href="${SOURCES.dates}" target="_blank" rel="noopener">exam dates</a>, <a href="${SOURCES.scores}" target="_blank" rel="noopener">score distributions</a> and the <a href="${e.page}" target="_blank" rel="noopener">${esc(s.name)} exam page</a>. Start times can be different in some places. Your AP coordinator tells you exactly when and where to go.</p><p>A 3 is usually called passing, but each college decides which scores earn credit.</p></section>`;
@@ -233,7 +235,7 @@ function cards() {
     if (!r.queue.length) return `<section class="box done"><div class="logo-play">${mark(96)}</div><h1 tabindex="-1">Review complete</h1><p class="big-p">You reviewed ${plural(r.done, 'card')}. Your streak is ${plural(streak(), 'day')}.</p><div class="acts"><button class="btn" data-a="end-review">Back to cards</button><a class="btn white" href="#practice">Practice questions</a></div></section>`;
     const c = S.cards.find((x) => x.id === r.queue[0]), g = gaps(c), when = (n) => (n ? plural(n, 'day') : 'this session');
     return `<div class="top"><div><h1 tabindex="-1">Review</h1><span class="sub">${plural(r.queue.length, 'card')} left</span></div><button class="btn line" data-a="end-review">End session</button></div>${bar((r.done / (r.done + r.queue.length)) * 100)}
-    <section class="deck"><div class="sheet"><div class="face ${r.turn ? 'turned' : ''}">${r.flip ? `<small>${esc(c.term)}</small><p class="def">${marked(c)}</p><div class="acts"><button class="link" data-a="mark">Highlight selected text</button>${c.marks.length ? '<button class="link" data-a="unmark">Clear highlights</button>' : ''}</div><div class="note"><label for="note">Your note</label><textarea id="note" rows="1" maxlength="500" placeholder="Add a memory trick or example">${esc(c.note)}</textarea></div>` : `<small>${esc(unitName(c.unit) || sub().name)}</small><p class="term">${esc(c.term)}</p>`}</div></div></section>
+    <section class="deck" data-left="${Math.min(3, r.queue.length)}"><div class="sheet"><div class="face ${r.turn ? 'turned' : ''}" ${r.flip ? '' : 'data-a="flip"'}>${r.flip ? `<small>${esc(c.term)}</small><p class="def">${marked(c)}</p><div class="acts"><button class="link" data-a="mark">Highlight selected text</button>${c.marks.length ? '<button class="link" data-a="unmark">Clear highlights</button>' : ''}</div><div class="note"><label for="note">Your note</label><textarea id="note" rows="1" maxlength="500" placeholder="Add a memory trick or example">${esc(c.note)}</textarea></div>` : `<small>${esc(unitName(c.unit) || sub().name)}</small><p class="term">${esc(c.term)}</p>`}</div></div></section>
     ${r.flip ? `<div class="rate" role="group" aria-label="How well did you know it?">${['Again', 'Hard', 'Good', 'Easy'].map((t, i) => `<button data-a="rate" data-r="${i}"><b>${t}</b><span>${when(g[i])}</span></button>`).join('')}</div>` : '<button class="btn lg" data-a="flip">Show answer</button>'}`;
   }
   const mine = S.cards.filter((c) => c.subject === S.subject), due = dueCards().length;
@@ -274,6 +276,9 @@ const MOVED = { guides: 'home', tutor: 'home', quiz: 'practice', frq: 'practice'
 const locked = () => account.on && !account.user;
 const needs = (v) => Boolean(VIEWS[v]) && !OPEN.includes(v) && v !== 'account'; // pages about one course
 let leaveAbout = null;
+// Progress bars and rings, so a redraw can move them from the old amount to the new one.
+const GROWS = '#view .tally .bar i, #view .goalbox .bar i, #view .dial .fill', sizes = () => $$(GROWS).map((x) => x.style.width || x.getAttribute('stroke-dasharray'));
+function grow(old) { const now = $$(GROWS); if (old.length !== now.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return; now.forEach((x, i) => { const key = x.style.width ? 'width' : 'strokeDasharray', to = x.style.width || x.getAttribute('stroke-dasharray'); if (old[i] !== to) x.animate([{ [key]: old[i] }, { [key]: to }], { duration: 600, easing: 'cubic-bezier(.3,.8,.3,1)' }); }); }
 function draw() {
   if (AUTH[ui.view]) {
     const keep = document.activeElement?.id;
@@ -288,10 +293,10 @@ function draw() {
   // The About page is its own full-width story. It stays as it is until the student leaves.
   const story = ui.view === 'about'; app.classList.toggle('bare', story); if (story && leaveAbout) return; leaveAbout?.(); leaveAbout = null;
   const old = $('#view .toy'), html = gate ? choosePage() : VIEWS[ui.view]();
-  $('#view').innerHTML = html; if (story) { leaveAbout = mountAbout($('.story')); speaker(); }
+  const grew = sizes(); $('#view').innerHTML = html; if (story) { leaveAbout = mountAbout($('.story')); speaker(); }
   const topic = !gate && ui.view === 'learn' && ui.at[1]?.includes('.') ? files[`lessons/${ui.at[0]}-${ui.at[1].split('.')[0]}`]?.data?.[ui.at[1]] : null;
   if (topic) mountNotes($('#view'), topic, files[`examples/${ui.at[0]}-${ui.at[1].split('.')[0]}`]?.data?.[ui.at[1]] ?? [], ui.drawn === location.hash && $('#view').dataset.ready === '1'); else leaveNotes();
-  ui.drawn = location.hash; $('#view').dataset.ready = topic ? '1' : '';
+  if (ui.drawn === location.hash) grow(grew); ui.drawn = location.hash; $('#view').dataset.ready = topic ? '1' : '';
   const toy = $('#view .toy'); if (toy) { if (old?.dataset.toy === toy.dataset.toy) toy.replaceWith(old); else mount(toy, sub().color); }
   if (keep && keep !== 'main') { const el = document.getElementById(keep); if (el && $('#view').contains(el)) { el.focus({ preventScroll: true }); try { el.setSelectionRange(at, at); } catch { /* not a text field */ } } } else if (again) $(`#view ${again}`)?.focus({ preventScroll: true });
   $('#nav').innerHTML = NAV.map(([v, t, i]) => `<a href="#${v}" ${v === ui.view || (v === 'home' && ['learn', 'plan'].includes(ui.view)) ? 'aria-current="page"' : ''}>${icon(i, 23)}${t}</a>`).join('');
@@ -321,6 +326,7 @@ function route() {
     const page = !needs(v) || chosen() ? v === 'practice' ? `practice/${at[1] === 'official' ? 'official' : at[2] ?? ''}` : hash : 'choose', moved = ui.page !== page; ui.page = page; ui.view = v; ui.at = at; ui.wipe = false;
     if (moved) ui.form = {};
     show(AUTH[v] ? 'auth' : 'app'); draw();
+    if (moved && v !== 'about') { const el = $('#view'); clearTimeout(ui.rise); el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter'); ui.rise = setTimeout(() => el.classList.remove('enter'), 700); }
     if (moved && !(v === 'exams' && ui.last === 'exams')) { top0(); $(AUTH[v] ? '#auth h1' : '#view h1')?.focus({ preventScroll: true }); }
     ui.last = v;
   } else { ui.view = ui.page = ui.last = ''; show('landing'); const el = hash && hash !== 'welcome' && document.getElementById(hash); if (el) el.scrollIntoView(); else top0(); }
@@ -348,13 +354,19 @@ const remove = (key, id, text) => { const i = S[key].findIndex((x) => x.id === i
 const val = (id) => Number(document.getElementById(id)?.value) || 0;
 const review = (list) => { ui.review = { queue: shuffle(list).map((c) => c.id), done: 0, flip: false }; go('cards'); };
 const clearPast = () => { ui.past = { year: 0, unit: '', show: 'all', type: '' }; ui.picked = ''; ui.unit = null; ui.ask = 'all'; };
-const fresh = () => { clearPast(); mark1(''); Object.assign(ui, { review: null, wipe: false, drafts: {}, picks: {}, shown: {}, opened: {}, sure: '', form: {}, search: '', next: '' }); };
+const fresh = () => { clearPast(); mark1(''); Object.assign(ui, { review: null, wipe: false, drafts: {}, picks: {}, out: {}, shown: {}, opened: {}, sure: '', form: {}, search: '', next: '' }); };
 async function unitCards(n) {
   try { const m = await import(`../lessons/${S.subject}-${n}.js`), all = Object.values(parseLessons(m.default)).flatMap((t) => t.terms), added = addCards(S.subject, all.map((t) => ({ ...t, unit: n }))); draw(); toast(added ? `${plural(added, 'card')} added to your deck.` : 'You already have those cards.'); }
   catch (e) { console.error(e); toast('Those cards didn’t load. Try again.'); }
 }
 
 const mocks = mockExam({ ui, esc, plural, bar, out, sub, load, loading, draw, sound, topicLink, toast, date, unitName, top: top0 });
+// The card that was just rated flies off: right if they knew it, left if it's coming back.
+function flyAway(n) {
+  const old = $('.sheet'); if (!old || matchMedia('(prefers-reduced-motion: reduce)').matches) return () => {};
+  const at = old.getBoundingClientRect(), copy = old.cloneNode(true); copy.inert = true; copy.removeAttribute('id'); copy.querySelectorAll('[id]').forEach((x) => x.removeAttribute('id')); copy.className = 'sheet off'; Object.assign(copy.style, { left: `${at.left}px`, top: `${at.top}px`, width: `${at.width}px`, height: `${at.height}px` });
+  return () => { document.body.append(copy); const d = n ? 1 : -1; copy.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${d * 70}%,${n ? -30 : 40}px) rotate(${d * 13}deg)`, opacity: 0 }], { duration: 420, easing: 'cubic-bezier(.4,0,.7,.4)', fill: 'forwards' }).finished.finally(() => copy.remove()); };
+}
 const ACTIONS = {
   ...mocks.actions,
   start: () => go(locked() ? 'signup' : 'home'),
@@ -373,17 +385,19 @@ const ACTIONS = {
   },
   review: () => review(dueCards()), 'review-all': () => review(S.cards.filter((c) => c.subject === S.subject)),
   'end-review': () => { ui.review = null; draw(); }, flip: () => { if (ui.review && !ui.review.flip) { ui.review.flip = ui.review.turn = true; selection = ''; sound('flip'); draw(); ui.review.turn = false; } },
-  rate(b) { const r = ui.review, c = S.cards.find((x) => x.id === r.queue[0]), n = Number(b.dataset.r); rate(c, n); r.queue.shift(); if (n) r.done++; else r.queue.push(c.id); r.flip = false; studied(); save(); sound(r.queue.length ? 'tap' : 'done', n + 3); draw(); },
+  rate(b) { const leave = flyAway(Number(b.dataset.r)), r = ui.review, c = S.cards.find((x) => x.id === r.queue[0]), n = Number(b.dataset.r); rate(c, n); r.queue.shift(); if (n) r.done++; else r.queue.push(c.id); r.flip = false; studied(); save(); sound(r.queue.length ? 'tap' : 'done', n + 3); draw(); leave(); if (!r.queue.length) burst($('.done .mark'), 44); },
   mark() { const c = S.cards.find((x) => x.id === ui.review.queue[0]), t = selection.trim(); if (!t || !c.definition.includes(t)) return toast('Select some words in the definition first.'); c.marks.push(t); selection = ''; save(); draw(); },
   unmark() { S.cards.find((x) => x.id === ui.review.queue[0]).marks = []; save(); draw(); },
   'del-card': (b) => remove('cards', b.dataset.id, 'Card deleted.'),
   pdf: (b) => openPaper(S.subject, Number(b.dataset.u ?? b.dataset.topicid.split('.')[0]), b.dataset.topicid),
   'unit-cards': (b) => unitCards(Number(b.dataset.u ?? val('card-unit'))),
-  choose(b) { const i = Number(b.dataset.i); ui.picks[b.dataset.id] = ui.picks[b.dataset.id] === i ? undefined : i; sound('tap', i + 2); draw(); },
+  cross(b) { const { id } = b.dataset, i = Number(b.dataset.i), list = ui.out[id] ??= [], at = list.indexOf(i); if (at < 0) { list.push(i); if (ui.picks[id] === i) ui.picks[id] = undefined; } else list.splice(at, 1); sound('tap', 6 - list.length); draw(); },
+  only(b) { const g = b.closest('.examgrid'), n = b.dataset.n, on = g.dataset.only !== n; g.dataset.only = on ? n : ''; g.querySelectorAll('[data-a=only]').forEach((x) => x.setAttribute('aria-pressed', on && x === b)); sound('tap', Number(n) * 2); },
+  choose(b) { const i = Number(b.dataset.i); ui.picks[b.dataset.id] = ui.picks[b.dataset.id] === i ? undefined : i; ui.out[b.dataset.id] = ui.out[b.dataset.id]?.filter((x) => x !== i); sound('tap', i + 2); draw(); },
   reveal(b) {
     const id = b.dataset.id, open = !ui.shown[id]; ui.shown[id] = open;
     if (open) { studied(); save(); const [, i] = id.match(/\d-m(\d+)$/) ?? []; if (i === undefined) sound('flip'); else sound(ui.picks[id] === load('practice', S.subject, ui.unit).mcq[i].answer ? 'right' : 'flip'); }
-    draw();
+    draw(); if (open) burst($(`#${id} .opt.good[aria-pressed=true]`), 16);
   },
   ask(b) { ui.ask = b.dataset.v; sound('tap'); draw(); },
   'ask-open'(b) { const id = b.dataset.id, open = !ui.opened[id]; ui.opened = open ? { [id]: true } : {}; sound('tap'); draw(); if (open) { const el = document.getElementById(id), y = el.getBoundingClientRect().top; if (y < 0 || y > innerHeight * 0.6) el.scrollIntoView({ block: 'start' }); } },
@@ -441,7 +455,7 @@ document.addEventListener('change', (e) => {
     if (t.value !== '') sound(tally(all, S.tried).done === all.length ? 'done' : t.value !== 'x' && Number(t.value) / points < RETRY ? 'tap' : 'right');
     draw();
   }
-  if (t.dataset.topic) { const id = t.dataset.topic, u = unitOf(id.split('.')[0]); setDone(S.subject, id, t.checked); const n = doneIn(S.subject, u); if (t.checked) sound(n === u.topics.length ? 'done' : 'tap', n); draw(); }
+  if (t.dataset.topic) { const id = t.dataset.topic, u = unitOf(id.split('.')[0]); setDone(S.subject, id, t.checked); const n = doneIn(S.subject, u); if (t.checked) sound(n === u.topics.length ? 'done' : 'tap', n); draw(); if (t.checked) { const el = document.getElementById(t.id); el?.classList.add('fresh'); burst(el, n === u.topics.length ? 44 : 12); } }
 });
 // Tapping "Highlight" can clear the selection on phones, so remember the last one.
 document.addEventListener('selectionchange', () => { const s = getSelection(); if (!s.isCollapsed && s.anchorNode?.parentElement?.closest('.def')) selection = String(s); });
@@ -465,6 +479,7 @@ $('.hear').innerHTML = `${mark(132)}<span>${icon('sound', 18)}Change the colors<
   seen.observe(big);
 }
 openBook($('#sample'), Math.floor(Math.random() * 5));
+mountFront($('#landing'));
 function speaker() { $$('[data-a="sound"]').forEach((b) => { b.innerHTML = icon(quiet.on ? 'mute' : 'sound', 24); b.setAttribute('aria-pressed', String(!quiet.on)); }); }
 speaker();
 $('#covers').innerHTML = ['bio', 'chem', 'env', 'psy', 'phy'].map((k) => { const s = SUBJECTS[k], how = k === 'phy' ? 'data-a="physics"' : `data-a="subject" data-k="${k}"`; return `<li style="--p:${s.pastel}"><h2><button ${how}>${k === 'phy' ? 'AP Physics' : s.name}</button></h2>${toyHTML(...TOY_OF(k))}<button class="try" ${how}>${k === 'phy' ? 'Choose from 4 courses' : `${counted(s).length} units, ${allTopics(s).length} topics`}${icon('ar', 18)}</button></li>`; }).join('');

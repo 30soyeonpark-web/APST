@@ -3,6 +3,8 @@ import { S, save, studied } from './store.js';
 import { PACES, begin, clock, grade, minutes, weakest } from './study.js';
 import { pastOf, groupsOf } from './past.js';
 import { inline } from './lesson.js';
+import { icon } from './art.js';
+import { burst } from './play.js';
 
 const L = 'ABCD';
 const PDF = 'https://apcentral.collegeboard.org/media/pdf/';
@@ -36,7 +38,7 @@ export default function mock(h) {
     else if (m.stage === 'frq') m.stage = 'score';
     else m.stage = 'done';
     if (m.stage === 'done') { const r = grade(m, exam(), data(), set(m)); m.result = r; (S.results[S.subject] ??= []).push(r); S.results[S.subject] = S.results[S.subject].slice(-10); ui.missed = true; }
-    studied(); save(); sound('done'); draw(); h.top();
+    studied(); save(); sound('done'); draw(); h.top(); if (m.stage === 'done') burst(document.querySelector('.score .huge'), 44);
   }
   // Checks the time on every tick, so a laptop that slept still ends on time.
   function tick() {
@@ -70,7 +72,7 @@ export default function mock(h) {
   function choice(m) {
     const all = data(); if (!all) return head() + loading('mock', S.subject, 1);
     const q = all[m.at], pick = m.picks[m.at], done = Object.keys(m.picks).length, on = m.flags.includes(m.at);
-    return `${strip(m, 'Section 1', all.length)}<section class="q one"><h1 class="asked" tabindex="-1">${inline(q.question)}</h1>${q.pic}<div class="opts" role="group" aria-label="Choices">${q.options.map((o, j) => `<button class="opt" data-a="mock-pick" data-id="o" data-i="${j}" aria-pressed="${pick === j}"><b>${L[j]}</b><span>${inline(o)}</span></button>`).join('')}</div></section>
+    return `${strip(m, 'Section 1', all.length)}<section class="q one"><h1 class="asked" tabindex="-1">${inline(q.question)}</h1>${q.pic}<div class="opts" role="group" aria-label="Choices">${q.options.map((o, j) => `<div class="optrow ${m.out?.[m.at]?.includes(j) ? 'gone' : ''}"><button class="opt" data-a="mock-pick" data-id="o" data-i="${j}" aria-pressed="${pick === j}"><b>${L[j]}</b><span>${inline(o)}</span></button><button class="x" data-a="mock-cross" data-id="x" data-i="${j}" aria-pressed="${Boolean(m.out?.[m.at]?.includes(j))}" aria-label="Cross out ${L[j]}">${icon('no', 20)}</button></div>`).join('')}</div></section>
     ${steps(m, all.length, `<button class="btn line" data-a="mock-flag" data-id="flag" aria-pressed="${on}">${on ? 'Marked' : 'Mark for later'}</button>`)}
     <section class="box"><h2>${done} of ${all.length} answered</h2>${m.flags.length ? `<p>${plural(m.flags.length, 'question')} marked for later</p>` : ''}${map(m, all.length, (i) => m.picks[i] !== undefined)}<div class="acts"><button class="btn ${done === all.length ? '' : 'line'}" data-a="mock-next">${ui.sure === 'next' ? `${plural(all.length - done, 'question')} left blank. Tap again to finish` : 'Finish Section 1'}</button>${quit()}</div><p class="fine">There’s no penalty for guessing, so answer every question.</p></section>`;
   }
@@ -98,7 +100,7 @@ export default function mock(h) {
   const view = () => { run(); const m = now(); return !m ? intro() : { mcq: choice, break: pause, frq: written, score: scoring, done: results }[m.stage](m); };
 
   const actions = {
-    'mock-pick'(b) { const m = now(), i = Number(b.dataset.i); if (m.picks[m.at] === i) delete m.picks[m.at]; else m.picks[m.at] = i; ui.sure = ''; sound('tap', i + 2); save(); draw(); },
+    'mock-pick'(b) { const m = now(), i = Number(b.dataset.i); if (m.picks[m.at] === i) delete m.picks[m.at]; else { m.picks[m.at] = i; if (m.out?.[m.at]) m.out[m.at] = m.out[m.at].filter((x) => x !== i); } ui.sure = ''; sound('tap', i + 2); save(); draw(); },
     'mock-step'(b) { now().at += Number(b.dataset.i); ui.sure = ''; save(); draw(); h.top(); },
     'mock-to'(b) { now().at = Number(b.dataset.i); ui.sure = ''; save(); draw(); h.top(); },
     'mock-flag'() { const m = now(); m.flags = m.flags.includes(m.at) ? m.flags.filter((x) => x !== m.at) : [...m.flags, m.at]; save(); draw(); },
@@ -108,6 +110,7 @@ export default function mock(h) {
       if (clean || sure('next')) next(m);
     },
     'mock-frq'() { const m = now(); m.stage = 'frq'; m.at = 0; startClock(m, exam().frqTime); save(); draw(); h.top(); },
+    'mock-cross'(b) { const m = now(), i = Number(b.dataset.i), list = (m.out ??= {})[m.at] ??= [], at = list.indexOf(i); if (at < 0) { list.push(i); if (m.picks[m.at] === i) delete m.picks[m.at]; } else list.splice(at, 1); sound('tap', 6 - list.length); save(); draw(); },
     'mock-quit'() { if (!sure('quit')) return; delete S.mock[S.subject]; save(); draw(); h.top(); },
     'mock-again'() { delete S.mock[S.subject]; save(); draw(); h.top(); },
     'mock-show'(b) { ui.missed = Boolean(b.dataset.v); draw(); },

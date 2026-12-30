@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>APST science tutor</title>
-<meta name="claude:search" content="APST is a free study guide for AP Biology, Chemistry, Environmental Science, Psychology, Physics 1, Physics 2, Physics C: Mechanics and Physics C: E&amp;M. Every College Board topic has a lesson with a picture, key words and common mistakes, and every unit has multiple-choice and free-response practice with answers students open when ready. Also exam dates, formats and score data, flashcards, and one small interactive toy per course.">
+<meta name="claude:search" content="APST is a free study guide for AP Biology, Chemistry, Environmental Science, Psychology, Physics 1, Physics 2, Physics C: Mechanics and Physics C: E&amp;M. Every College Board topic has a lesson with a picture, key words and common mistakes, and every unit has multiple-choice and free-response practice with answers students open when ready. Notes can be highlighted in five colors and downloaded as a PDF, one topic or a whole unit. Also extra worked examples, timed mock exams, exam dates, formats and score data, flashcards, and one small interactive toy per course.">
 <meta name="description" content="A free study guide for AP Biology, Chemistry, Environmental Science, Psychology and all four AP Physics exams. Clear lessons with pictures for every College Board topic, practice questions with answers, exam dates and score data.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#ffffff">
@@ -42,10 +42,10 @@
     <section class="band tools">
       <h2>Four ways to get ready</h2>
       <div class="four">
-        <article><h3>Lessons</h3><p>One page for each topic, in the College Board’s order. Check off each topic when you know it.</p><div class="ex ticks"><span class="on">3.1 Enzymes</span><span class="on">3.4 Photosynthesis</span><span>3.5 Cellular Respiration</span></div></article>
-        <article><h3>Practice questions</h3><p>Multiple choice and free response for every unit. The answer stays hidden until you ask for it.</p><div class="ex opts2"><span>Glycolysis</span><span>Krebs cycle</span><span class="good">Electron transport chain</span></div></article>
-        <article><h3>Flashcards</h3><p>Add the key words from any unit. Cards you miss return sooner, and cards you know return later.</p><div class="ex"><b>Active site</b><span>The pocket on an enzyme where the <mark>substrate binds</mark>.</span></div></article>
-        <article><h3>Mock exams</h3><p>The real number of questions and the real time limit. See your score and the units to study first.</p><div class="ex"><b>Question 12 of 60</b><span>1:14:32 left</span><span>Weakest unit: Cellular Energetics</span></div></article>
+        <article><h3>Lessons</h3><p>One page for each topic, in the College Board’s order. Check off each topic when you know it.</p><div class="ex ticks"><button data-f2="tick" class="on" aria-pressed="true">3.1 Enzymes</button><button data-f2="tick" class="on" aria-pressed="true">3.4 Photosynthesis</button><button data-f2="tick" aria-pressed="false">3.5 Cellular Respiration</button></div></article>
+        <article><h3>Practice questions</h3><p>Multiple choice and free response for every unit. The answer stays hidden until you ask for it.</p><div class="ex opts2"><p role="status">Which one makes the most ATP?</p><button data-f2="pick" aria-pressed="false">Glycolysis</button><button data-f2="pick" aria-pressed="false">Krebs cycle</button><button data-f2="pick" data-good="1" aria-pressed="false">Oxidative phosphorylation</button></div></article>
+        <article><h3>Flashcards</h3><p>Add the key words from any unit. Cards you miss return sooner, and cards you know return later.</p><button class="ex flipper" data-f2="flip" aria-live="polite"><b>Active site</b><small>Turn the card</small></button></article>
+        <article><h3>Mock exams</h3><p>The real number of questions and the real time limit. See your score and the units to study first.</p><div class="ex"><b>Question 12 of 60</b><span class="time">1:14:32 left</span><button class="link" data-f2="clock">Start the clock</button></div></article>
       </div>
           </section>
 
@@ -56,8 +56,8 @@
     </section>
 
     <section class="band ap" id="what-is-ap">
-      <div><h2>What is AP?</h2><p>Advanced Placement is a College Board program that lets high school students take college-level courses. Each course ends with an exam in May.</p><p>Exams are scored from 1 to 5. Many colleges give credit or placement for a 3 or higher, and each school sets its own rule.</p></div>
-      <ol class="scale"><li><b>5</b>Extremely well qualified</li><li><b>4</b>Well qualified</li><li><b>3</b>Qualified</li><li><b>2</b>Possibly qualified</li><li><b>1</b>No recommendation</li></ol>
+      <div><h2>What is AP?</h2><p>Advanced Placement is a College Board program that lets high school students take college-level courses. Each course ends with an exam in May.</p><p>Exams are scored from 1 to 5. Many colleges give credit or placement for a 3 or higher, and each school sets its own rule.</p><div class="who" aria-live="polite"></div></div>
+      <ol class="scale"><li><button data-f2="score" data-n="5" aria-pressed="true"><b>5</b>Extremely well qualified</button></li><li><button data-f2="score" data-n="4" aria-pressed="false"><b>4</b>Well qualified</button></li><li><button data-f2="score" data-n="3" aria-pressed="false"><b>3</b>Qualified</button></li><li><button data-f2="score" data-n="2" aria-pressed="false"><b>2</b>Possibly qualified</button></li><li><button data-f2="score" data-n="1" aria-pressed="false"><b>1</b>No recommendation</button></li></ol>
     </section>
 
     <section class="band cta"><button class="hear" aria-label="Change the logo’s colors and play its sound"></button><h2>Start with the unit you’re on</h2><button class="btn lg" data-a="start"><span class="out">Start studying</span><span class="inn">Open my courses</span></button></section>

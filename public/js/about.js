@@ -2,6 +2,7 @@
 import { SUBJECTS } from './content.js';
 import { icon, logo, mark } from './art.js';
 import { sound } from './chime.js';
+import { dots, hundred, TINTS } from './dots.js';
 import { PENS } from './notes.js';
 import { pastOf } from './past.js';
 import { burst } from './play.js';
@@ -27,10 +28,7 @@ const art = (p) => (p.icon === 'bars' ? BARS : icon(p.icon, 256, '#000')).replac
 /* ---------- The five toys: what they show, and what a click does ---------- */
 const LINES = ['Enzymes are proteins that speed up reactions.', 'The substrate fits into the active site.', 'Enzymes lower the activation energy.', 'They don’t change ΔG, so don’t say they add energy.', 'On the exam, name what changed and say why.'], OURS = [1, 0, 2, 3, 4];
 const ASK = { q: 'Why is carbon dioxide, CO₂, a nonpolar molecule?', a: 1, options: [['Its bonds are nonpolar', 'Oxygen pulls harder on the shared electrons than carbon does, so each bond is polar.'], ['Its bond dipoles cancel', 'Both bonds are polar, but CO₂ is linear, so they pull equally in opposite directions.'], ['It has no lone pairs', 'Each oxygen has two lone pairs.'], ['It has a bent shape', 'CO₂ is linear. Water is the bent one, and that’s why water is polar.']] };
-// 100 dots from five percentages, so the counts always add up to 100.
-export function dots(scores) { const n = scores.slice(0, 5).map(Math.floor), left = 100 - n.reduce((a, b) => a + b, 0); scores.slice(0, 5).map((v, i) => [v - n[i], i]).sort((a, b) => b[0] - a[0]).slice(0, left).forEach(([, i]) => n[i]++); return n; }
 const chips = (act, on) => `<div class="chips" role="group" aria-label="Course">${Object.entries(SUBJECTS).map(([k, s]) => `<button data-do="${act}" data-k="${k}" aria-pressed="${k === on}" style="--p:${s.pastel}">${esc(s.short)}</button>`).join('')}</div>`;
-const TINTS = [PENS[0], PENS[1], PENS[2], PENS[4], PENS[3]].map((p) => p.color); // scores 5 to 1
 
 function toys(root) {
   const at = { pen: 0, lines: [], out: [], pick: -1, k: 'env', q: null, score: Object.keys(SUBJECTS)[Math.floor(Math.random() * 8)], plan: Object.keys(SUBJECTS)[Math.floor(Math.random() * 8)], start: 0 }, box = (i) => root.querySelector(`.toybox[data-i="${i}"]`);
@@ -42,7 +40,7 @@ function toys(root) {
       <div class="row" role="status">${at.pick < 0 ? '<span>Tap the ✕ to cross a choice out.</span>' : `<span><b>${at.pick === ASK.a ? 'Right.' : `Not quite. It’s ${L[ASK.a]}.`}</b> ${ASK.options[at.pick][1]}${at.pick === ASK.a ? '' : ` ${ASK.options[ASK.a][1]}`}</span><button class="link" data-do="again">Try again</button>`}</div>`,
     () => `${chips('course', at.k)}<div class="reel"><div class="strip">${(at.strip ?? [pastOf(at.k)[0]]).map((q) => `<div><b>${esc(q.label)}</b><span>${esc(q.about)}</span></div>`).join('')}</div></div>
       <div class="row"><button class="btn" data-do="draw">${at.q ? 'Pick another' : 'Pick one for me'}</button>${at.q ? `<a href="${esc(at.q.open)}" target="_blank" rel="noopener">Open the question</a><a href="${esc(at.q.key)}" target="_blank" rel="noopener">Scoring guide</a>` : `<span>${plural(pastOf(at.k).length, 'question')} in ${esc(SUBJECTS[at.k].short)}</span>`}</div>`,
-    () => { const s = SUBJECTS[at.score], n = dots(s.scores); return `${chips('score', at.score)}<div class="hundred" aria-hidden="true">${n.flatMap((c, i) => Array(c).fill(i)).map((c, i) => `<i style="--h:${TINTS[c]};--d:${i * 6}ms"></i>`).join('')}</div>
+    () => { const s = SUBJECTS[at.score], n = dots(s.scores); return `${chips('score', at.score)}${hundred(s.scores)}
       <ul class="key5">${n.map((c, i) => `<li><i style="--h:${TINTS[i]}"></i><b>${5 - i}</b>${c}</li>`).join('')}</ul><div class="row"><span role="status">In ${esc(s.name)}, about <b>${n[0] + n[1] + n[2]} of 100</b> got a 3 or higher.</span><a href="#exams/${at.score}">See the exam</a></div>`; },
     () => { const p = weeks(at.plan, at.start); return `${chips('plan', at.plan)}${p ? `<label class="slide"><span>Start the week of <b>${p.from}</b></span><input type="range" data-do="start" min="0" max="${p.max}" value="${at.start}" aria-valuetext="${p.from}"></label><div class="bars1" aria-hidden="true">${p.bars}</div><div class="row"><span role="status">${p.text}</span></div>` : '<p>The 2027 exam has passed. New dates come out each year.</p>'}`; },
   ];
