@@ -162,6 +162,7 @@ a 1 | Predict what happens if drought cuts the grass by half, and explain.
 = The population falls toward a new, lower carrying capacity, because there’s less food.
 
 f 3.7 | Why do families get smaller?
+The table compares three countries.
 @table Country | Years of school for girls | Total fertility rate | Infant deaths per 1,000
 P | 3 | 5.8 | 72
 Q | 8 | 2.9 | 24

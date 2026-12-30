@@ -72,4 +72,96 @@ a 1 | Describe how years of furrow irrigation could lower the farm’s harvest.
 a 1 | The farm has beetles that eat cotton. Propose one non-chemical way to control them.
 * A specific method, such as crop rotation, traps or natural predators
 = Rotate cotton with another crop, so beetles that hatch in the field have nothing to eat.
+
+f 5.8, 5.1, 5.16 | An empty net
+The graph shows the yearly catch of cod from an area open to every fishing boat.
+@graph Year | Catch (thousand tons)
+Catch: 1950,250 1960,420 1970,780 1980,500 1990,260 2000,20
+
+a 1 | Calculate the percent change in catch from 1970 to 2000.
+~ (20-780)/780*100 = -97.4
+* 97% decrease
+= (20 − 780)/780 × 100 = −97%.
+a 1 | Explain how this is an example of the tragedy of the commons.
+* Each boat gains from taking more fish, but all share the loss
+= No one owned the fish. Each boat gained by catching more, and the cost of losing the stock was shared by all.
+a 1 | Propose a rule that could prevent this.
+* A valid rule, such as catch limits, closed areas or larger holes in nets
+= The government could set a limit on the total catch each year.
+a 1 | Some people suggest fish farms instead. Describe one benefit and one drawback of them.
+* Benefit: much food from a small area or less pressure on wild fish
+* Drawback: waste, disease or escaped fish
+= They make a lot of protein in a small area. But waste and disease from crowded pens can spread to wild fish.
+
+f 5.2, 5.17 | Two ways to cut a forest
+A company can clearcut 200 hectares for a profit of $1,600,000, or cut 20% of the trees every 10 years for a profit of $360,000 each time.
+a 1 | Calculate how many years selective cutting takes to earn more than clearcutting.
+~ 1600000/360000 = 4.44
+~ 360000*5 = 1800000
+* The fifth cut, 40 years after the first
+= $1,600,000 ÷ $360,000 = 4.4, so it takes five cuts. If the first is made now, the fifth is in 40 years.
+a 1 | Describe one environmental effect of clearcutting on a stream in the forest.
+* Warmer water or more mud
+= Without shade the water gets warmer, and soil washes in.
+a 1 | Explain one reason why a company may still choose to clearcut.
+* It’s cheaper, faster or gives money right away
+= It’s quick and cheap, and the company gets all of its money at once.
+a 1 | Describe one more practice that makes forestry sustainable.
+* A valid practice, such as replanting, reusing wood or controlled burns
+= The company can replant the kinds of trees that it cut.
+
+f 5.7, 5.11 | Feedlots or grass?
+@table Product | Land (m² per kg) | Water (L per kg)
+Beef from a feedlot | 160 | 14,000
+Beef from grass | 330 | 21,000
+Chicken | 12 | 4,300
+Beans | 7 | 4,100
+
+The table shows what it takes to make 1 kg of each food.
+a 1 | Calculate the land saved each year by a person who replaces 20 kg of feedlot beef with beans.
+~ 20*(160-7) = 3060
+* 3,060 m²
+= 20 × (160 − 7) = 3,060 m².
+a 1 | Describe one environmental problem caused by feedlots.
+* A valid problem, such as large amounts of waste that pollute water, or antibiotic use
+= A lot of animal waste collects in one place and can run off into rivers.
+a 1 | Describe one environmental advantage of feedlots compared with grass-fed beef.
+* They use less land and water per kilogram
+= They use about half as much land for each kilogram of meat.
+a 1 | Explain why beef needs much more land than chicken.
+* Cattle turn feed into meat less efficiently
+= Cattle need much more feed for each kilogram of meat, so more land is used to grow it.
+
+f 5.9 | A mine on the mountain
+A company mines copper from ore that’s 0.5% copper by removing the top of a hill.
+a 1 | Calculate the mass of ore that must be processed for 1,000 kg of copper.
+~ 1000/0.005 = 200000
+* 200,000 kg
+= 1,000 ÷ 0.005 = 200,000 kg.
+a 1 | Describe one effect of the waste rock on water nearby.
+* Acid drainage or toxic metals
+= Rain reacts with sulfur in the rock and forms acid, which carries metals into streams.
+a 1 | Explain why companies now mine ore with less copper than they did 100 years ago.
+* The richest ores were used first
+= The ores that were rich and easy to reach were mined first, so poorer ones are left.
+a 1 | Describe one way to lower the need for new copper mines.
+* Recycling copper
+= Copper from old wires and phones can be recycled, which also uses less energy.
+
+f 5.10, 5.13 | A parking lot in the rain
+A 20,000 m² parking lot gets 3 cm of rain. About 90% of it runs off. If the lot is changed to permeable paving, only 20% would run off.
+a 1 | Calculate the volume of runoff from the lot now.
+~ 20000*0.03*0.9 = 540
+* 540 m³
+= 20,000 × 0.03 × 0.90 = 540 m³.
+a 1 | Calculate how much less runoff there would be with permeable paving.
+~ 20000*0.03*0.7 = 420
+* 420 m³
+= 20,000 × 0.03 × 0.20 = 120 m³. 540 − 120 = 420 m³ less.
+a 1 | Describe one pollutant in the runoff and its effect.
+* A valid pair, such as oil that harms animals in streams
+= Oil from cars washes into streams and is toxic to fish.
+a 1 | Propose another way to lower urban runoff.
+* A valid way, such as rain gardens, more trees or green roofs
+= The town could plant rain gardens, where water soaks into the soil.
 `;
