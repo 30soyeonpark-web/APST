@@ -192,3 +192,5 @@ thead{display:none}tr{display:grid;gap:4px;padding:16px 0;border-bottom:1px soli
 #nav{grid-auto-rows:auto}
 @media(max-width:900px){#nav{grid-template-columns:repeat(5,1fr)}#nav a{font-size:12px;text-align:center}}
 @media(max-width:600px){.weeks>li{grid-template-columns:minmax(0,1fr)}.ask-row h3 button{gap:8px}.ask-row h3 button>b{width:22px}.steps3 .btn{flex:1 1 auto;padding:0 12px}}
+.qs{margin-top:16px}
+@media(max-width:360px){#nav a{font-size:11px}}

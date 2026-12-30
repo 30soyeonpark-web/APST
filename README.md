@@ -1,6 +1,6 @@
 # APST
 
-A free study guide for AP Biology, Chemistry, Environmental Science, Psychology, Physics 1, Physics 2, Physics C: Mechanics and Physics C: E&M. Every topic on the College Board's official unit lists has a lesson with diagrams, worked examples, key words and common mistakes. Every unit has practice questions with answers students can show or hide.
+A free study guide for AP Biology, Chemistry, Environmental Science, Psychology, Physics 1, Physics 2, Physics C: Mechanics and Physics C: E&M. Every topic on the College Board's official unit lists has a lesson with diagrams, worked examples, key words and common mistakes. Every unit has practice questions with answers students can show or hide. Each course has a timed mock exam in the real format and a weekly study plan that counts back from the exam date.
 
 It is plain HTML, CSS and JavaScript in `public/`, plus one small server function, `api/config.js`, that tells the page whether accounts are on. There is no build step, no AI and nothing to pay for.
 
@@ -39,12 +39,14 @@ The Google and Apple buttons appear by themselves once each one is switched on i
 - Units, topics, exam dates, exam format and score data: `public/js/syllabus.js`. Update the dates and scores each autumn from the College Board pages listed there.
 - Lessons: `public/lessons/<course>-<unit>.js`. Practice questions: `public/practice/<course>-<unit>.js`. The writing format is explained at the top of `public/js/lesson.js`.
 - College Board questions: `public/js/pastlist.js` lists each question's official PDF, page, points and topics. Each summer, add the new year's free-response questions and take out the oldest year once the College Board removes it. Never copy the questions themselves.
+- Mock exams: `public/mock/<course>-1.js` holds the multiple-choice questions, in the same writing format. The free-response half uses the College Board sets from 2025 on, so it updates with `pastlist.js`. The pages are in `public/js/mock.js`.
+- The weekly plan and mock exam scoring: `public/js/study.js`
 - Colors and layout: `public/style.css`
 - Logo and icons: `public/js/art.js` and `public/apst-ring.svg`. Sounds: `public/js/chime.js`
 - The interactive science toys: `public/js/toys.js`. The model on the front page: `public/js/model.js`. The sample book: `public/js/book.js`
 - Privacy page: `privacy` in `public/js/app.js`
 
-Run `npm test` after a change. It checks that every topic has a lesson with a picture and key words, that every question has four different choices and an explanation, and that labels fit inside their diagrams.
+Run `npm test` after a change. It checks that every topic has a lesson with a picture and key words, that every question has four different choices and an explanation, that the sums in the answers are right, that each mock exam matches the real number of questions and unit weights, and that labels fit inside their diagrams.
 
 ## Notes
 
