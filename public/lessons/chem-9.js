@@ -26,13 +26,12 @@ o 338 94 9 b
 t 67 128 low S
 t 200 128 medium S
 t 332 128 high S
-@table Entropy increases (ΔS > 0) when
-
-A solid melts, or a liquid boils
-More moles of gas form
-A gas expands to a larger volume
-Temperature rises
-A solid dissolves (usually)
+## Entropy increases (ΔS > 0) when
+- A solid melts, or a liquid boils
+- More moles of gas form
+- A gas expands to a larger volume
+- Temperature rises
+- A solid dissolves (usually)
 ? Predict the sign of ΔS for 2 H₂(g) + O₂(g) → 2 H₂O(l).
 3 moles of gas become 0 moles of gas.
 ΔS is negative.

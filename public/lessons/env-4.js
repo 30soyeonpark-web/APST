@@ -51,13 +51,12 @@ tl 202 206 solid rock
 
 **Erosion** is when wind or water carries soil away. Plants and their roots hold soil in place, so clearing land speeds up erosion.
 Soil also **filters and cleans water** that moves through it, so protecting soil protects water.
-@table What affects soil formation
-
-Climate: warm and wet is faster
-Living things: they add humus
-Slope: steep land loses soil
-Parent rock: decides the minerals
-Time
+## What affects soil formation
+- Climate: warm and wet is faster
+- Living things: they add humus
+- Slope: steep land loses soil
+- Parent rock: decides the minerals
+- Time
 ? A hillside forest is cleared. How does this harm a nearby stream?
 Without roots, rain washes soil downhill.
 The stream gets cloudy, which blocks light and covers fish eggs.

@@ -14,7 +14,8 @@ import { notes, own, runs } from './notes.js';
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const inline = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/_\{(.+?)\}/g, '<sub>$1</sub>').replace(/\^\{(.+?)\}/g, '<sup>$1</sup>');
 export const flat = (t) => t.replace(/\*\*/g, '').replace(/[_^]\{(.+?)\}/g, '$1');
-const cut = (t, n = 0) => { const p = t.split('|').map((x) => x.trim()); return n ? [...p.slice(0, n - 1), p.slice(n - 1).join('|')] : p; };
+// Cells are split at a bar with spaces around it, so the bars in k|q₁q₂| stay.
+export const cut = (t, n = 0) => { const p = t.split(/(?:^|(?<=\s))\|(?=\s|$)/).map((x) => x.trim()); return n ? [...p.slice(0, n - 1), p.slice(n - 1).join(' | ')] : p; };
 
 /* ---------- Pictures ---------- */
 const INKS = { g: '#8fcdab', b: '#8cc6e0', o: '#f6bd90', p: '#f0a6bc', v: '#b7a5e6', y: '#fbe7a1', s: '#dfe2e4', w: '#ffffff', G: '#1c5f45', B: '#12566e', O: '#8f4312', P: '#8a2f4d', V: '#4a3580', S: '#7b8289', K: '#17191c', R: '#b3261e', 0: 'none' };
@@ -108,7 +109,7 @@ function graph(head, lines, grid = false) {
 export const PICTURES = {
   fig(head, lines) { const m = head.match(/^(\d+) (\d+) (.+)$/); if (!m) throw new Error(`Bad figure: ${head}`); return `<figure class="pic">${svg(Number(m[1]), Number(m[2]), m[3], lines.map(shape).join(''))}<figcaption>${inline(m[3])}</figcaption></figure>`; },
   grid: (head, lines) => PICTURES.graph(head, lines, true),
-  graph: (head, lines, grid) => { const [x, y, cap] = cut(head); if (!y) throw new Error(`Bad graph: ${head}`); return `<figure class="pic">${graph(`${x}|${y}`, lines, grid)}${cap ? `<figcaption>${inline(cap)}</figcaption>` : ''}</figure>`; },
+  graph: (head, lines, grid) => { const [x, y, cap] = cut(head); if (!y) throw new Error(`Bad graph: ${head}`); return `<figure class="pic">${graph(`${x} | ${y}`, lines, grid)}${cap ? `<figcaption>${inline(cap)}</figcaption>` : ''}</figure>`; },
   table(head, lines) { const h = cut(head), rows = lines.map((l) => cut(l)); for (const r of rows) if (r.length !== h.length) throw new Error(`Table row has ${r.length} cells, not ${h.length}: ${r.join(' | ')}`); return `<div class="tw"><table class="data"><thead><tr>${h.map((c) => `<th scope="col">${inline(c)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c, i) => (i ? `<td data-l="${esc(flat(h[i]))}">${inline(c)}</td>` : `<th scope="row">${inline(c)}</th>`)).join('')}</tr>`).join('')}</tbody></table></div>`; },
   flow: (head, lines) => steps(head, lines), cycle: (head, lines) => steps(head, lines, true),
   bars(head, lines) { const rows = lines.map((l) => cut(l)), max = Math.max(...rows.map((r) => Number(r[1]))); if (!(max > 0)) throw new Error(`Bad bars: ${head}`); return `<figure class="pic barset"><figcaption>${inline(head)}</figcaption>${rows.map(([n, v, t]) => `<div><span>${inline(n)}</span><i style="width:${Math.max(0.6, (Number(v) / max) * 100)}%"></i><b>${inline(t || v)}</b></div>`).join('')}</figure>`; },

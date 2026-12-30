@@ -28,7 +28,7 @@ def cut(font, chars, name):
     print(name, len(font.getGlyphOrder()), os.path.getsize(out / name))
 
 have = None
-for name, file, axes in (('text.ttf', 'sans.ttf', {'wght': 400}), ('bold.ttf', 'sans.ttf', {'wght': 600}), ('head.ttf', 'bric.ttf', {'opsz': 18, 'wdth': 100, 'wght': 600})):
+for name, file, axes in (('text.ttf', 'sans.ttf', {'wght': 400}), ('bold.ttf', 'sans.ttf', {'wght': 600}), ('head.ttf', 'bric.ttf', {'opsz': 14, 'wdth': 100, 'wght': 600})):
     f = instantiateVariableFont(TTFont(src / file), axes); cmap = set(f.getBestCmap())
     if name == 'text.ttf': have = cmap
     cut(f, used & cmap, name)

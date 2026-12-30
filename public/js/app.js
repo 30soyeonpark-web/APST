@@ -5,6 +5,7 @@ import { inline, parseLessons, parsePractice } from './lesson.js';
 import { parseExamples } from './notes.js';
 import { page as notePage, mountNotes, leave as leaveNotes } from './notebook.js';
 import { burst } from './play.js';
+import { openPaper } from './printout.js';
 import { icon, logo, mark } from './art.js';
 import { play, change, isPlaying, sound, quiet, hush } from './chime.js';
 import { toyHTML, mount, TOY_OF } from './toys.js';
@@ -96,7 +97,7 @@ function learn() {
   if (!at.includes('.')) {
     const d = doneIn(k, u), later = sub().units[sub().units.indexOf(u) + 1], terms = data ? Object.values(data).flatMap((t) => t.terms).length : 0;
     return `<div><a class="btn line" href="#home">${icon('back', 20)}All units</a></div>
-    <div class="unit-top"><div><p class="sub">${esc(sub().name)}, Unit ${n}</p><h1 tabindex="-1">${esc(u.title)}</h1><p class="sub">${u.weight}${u.extra ? '' : ' of the multiple-choice section'}</p></div><a class="btn" href="#practice/${k}/${n}">${icon('quiz', 22)}Practice this unit</a></div>
+    <div class="unit-top"><div><p class="sub">${esc(sub().name)}, Unit ${n}</p><h1 tabindex="-1">${esc(u.title)}</h1><p class="sub">${u.weight}${u.extra ? '' : ' of the multiple-choice section'}</p></div><div class="acts"><button class="btn line" data-a="pdf" data-u="${n}">${icon('save', 20)}Download this unit</button><a class="btn" href="#practice/${k}/${n}">${icon('quiz', 22)}Practice this unit</a></div></div>
     <div class="tally" aria-live="polite">${bar((d / u.topics.length) * 100)}<b>${d === u.topics.length ? 'You’ve finished this unit' : `${d} of ${u.topics.length} topics done`}</b></div>
     ${data ? `<ol class="checks">${u.topics.map((t) => `<li class="${isDone(k, t.id) ? 'on' : ''}"><input type="checkbox" id="tick-${t.id}" data-topic="${t.id}" aria-label="I know ${esc(t.title)}" ${isDone(k, t.id) ? 'checked' : ''}><a href="#learn/${k}/${t.id}"><b>${t.id} ${esc(t.title)}</b><span>${inline(data[t.id]?.goal ?? '')}</span></a></li>`).join('')}</ol>
     ${terms ? `<section class="next"><p><b>${terms} key words in this unit</b><br>Turn them into flashcards.</p><button class="btn line" data-a="unit-cards" data-u="${n}">Add to my cards</button></section>` : ''}
@@ -351,6 +352,7 @@ const ACTIONS = {
   mark() { const c = S.cards.find((x) => x.id === ui.review.queue[0]), t = selection.trim(); if (!t || !c.definition.includes(t)) return toast('Select some words in the definition first.'); c.marks.push(t); selection = ''; save(); draw(); },
   unmark() { S.cards.find((x) => x.id === ui.review.queue[0]).marks = []; save(); draw(); },
   'del-card': (b) => remove('cards', b.dataset.id, 'Card deleted.'),
+  pdf: (b) => openPaper(S.subject, Number(b.dataset.u ?? b.dataset.topicid.split('.')[0]), b.dataset.topicid),
   'unit-cards': (b) => unitCards(Number(b.dataset.u ?? val('card-unit'))),
   choose(b) { const i = Number(b.dataset.i); ui.picks[b.dataset.id] = ui.picks[b.dataset.id] === i ? undefined : i; sound('tap', i + 2); draw(); },
   reveal(b) {

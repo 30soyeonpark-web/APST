@@ -81,7 +81,7 @@ export function notes(topic) {
   // Key words that no lesson text has in bold: mark the first place each one appears.
   for (const [k, term] of terms) {
     if (used.has(k) || k.length < 3) continue;
-    for (const x of body) { const t = plain(x.rs), i = find(t, term); if (i < 0) continue; let at = 0, free = true; for (const r of x.rs) { if (r.c && at < i + term.length && at + r.t.length > i) free = false; at += r.t.length; } if (!free) continue; x.rs = paint(x.rs, i, i + term.length, 'key'); used.add(k); break; }
+    for (const x of body) { const t = plain(x.rs), i = find(t, term); if (i < 0) continue; const e = i + term.length + (/^s(?!\p{L})/u.test(t.slice(i + term.length)) ? 1 : 0); let at = 0, free = true; for (const r of x.rs) { if (r.c && at < e && at + r.t.length > i) free = false; at += r.t.length; } if (!free) continue; x.rs = paint(x.rs, i, e, 'key'); used.add(k); break; }
   }
   // Every topic shows at least one main idea: its first full sentence, around any key words in it.
   if (!ideas) for (const x of body.filter((x) => x.part === 'p')) { const e = lead(plain(x.rs)); if (e < 25) continue; let at = 0; for (const r of [...x.rs]) { if (!r.c && at < e) x.rs = paint(x.rs, at, Math.min(e, at + r.t.length), 'idea'); at += r.t.length; } break; }
