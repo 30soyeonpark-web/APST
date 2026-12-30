@@ -93,7 +93,7 @@ a 1 | Describe the graph of B against r, and state where B is greatest.
 a 1 | The current density is J = br instead. Derive the field at r < R.
 ~ 1/3 = 0.333
 * B = μ₀br²/3
-= The current inside is ∫₀^r (br)(2πr)dr = 2πbr³/3. So B(2πr) = μ₀(2πbr³/3) and B = μ₀br²/3.
+= The current inside is ∫₀^{r} (br)(2πr)dr = 2πbr³/3. So B(2πr) = μ₀(2πbr³/3) and B = μ₀br²/3.
 
 f 12.4, 12.1 | A solenoid (Qualitative/Quantitative Translation)
 A long solenoid has n turns per meter and carries a current I.
@@ -120,7 +120,7 @@ A wire carries a current I in a uniform field B that points into the page. The w
 a 2 | Integrate to derive the size of the total force on it.
 * dF = IBR dθ, and only the parts along the symmetry axis add
 * F = 2IRB
-= dF = IB(R dθ), pointing along the radius. The sideways parts cancel: F = ∫₀^π IBR sin θ dθ = 2IRB.
+= dF = IB(R dθ), pointing along the radius. The sideways parts cancel: F = ∫₀^{π} IBR sin θ dθ = 2IRB.
 a 1 | Compare this with the force on a straight wire between the same end points.
 * The same: I(2R)B
 = It’s the same, I(2R)B.
@@ -208,7 +208,7 @@ a 1 | Describe how to remove this effect.
 f 12.4, 12.3 | A graph of B (Translation Between Representations)
 A long straight conductor of radius 2.0 mm carries a steady current. The graph shows the field at different distances from its axis.
 @grid Distance from the axis (mm) | B (mT)
-~Field: 0,0 1,1 2,2 2.5,1.6 4,1 8,0.5
+Field: 0,0 2,2 2.25,1.778 2.5,1.6 2.75,1.455 3,1.333 3.5,1.143 4,1 4.5,0.889 5,0.8 6,0.667 7,0.571 8,0.5
 . 2 2 surface
 
 a 1 | Calculate the current in the conductor.

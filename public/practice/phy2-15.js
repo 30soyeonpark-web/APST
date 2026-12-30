@@ -217,7 +217,8 @@ a 1 | Contrast this with the way the Sun makes energy.
 f 15.5, 15.1 | Stopping the electrons (Translation Between Representations)
 The graph shows the greatest kinetic energy of electrons from a metal for different frequencies of light.
 @grid Frequency (10¹⁴ Hz) | Greatest kinetic energy (eV)
-Metal: 5,0 10,2.07 15,4.14
+Metal: 5,0 15,4.14
+. 15 4.14 4.14 eV
 
 a 1 | State the threshold frequency.
 * 5.0 × 10¹⁴ Hz

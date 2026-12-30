@@ -167,13 +167,13 @@ q 11.8 | A capacitor discharges through a resistor. After one time constant, abo
 - 63%
 - 50%
 - 14%
-= Q = Q₀e^(−t/RC). At t = RC, Q/Q₀ = 1/e = 0.37.
+= Q = Q₀e^{−t/RC}. At t = RC, Q/Q₀ = 1/e = 0.37.
 q 11.8 | A capacitor charges through a resistor. What does the graph of ln(I) against time look like, where I is the current?
 + A straight line with slope −1/(RC)
 - A straight line with slope −RC
 - A curve that levels off at ln(ε/R)
 - A horizontal line
-= I = (ε/R)e^(−t/RC), so ln I = ln(ε/R) − t/(RC).
+= I = (ε/R)e^{−t/RC}, so ln I = ln(ε/R) − t/(RC).
 q 11.8 | A charging circuit has a 12 V battery, a 4.0 kΩ resistor and a capacitor in series. When the capacitor’s voltage is 8.0 V, what is the current?
 ~ (12-8)/4 = 1
 + 1.0 mA

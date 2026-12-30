@@ -70,10 +70,10 @@ q 2.9 | An object of mass m falls from rest with a resistive force of size bv. W
 - g/b
 = At terminal speed the net force is zero: mg − bv = 0, so v = mg/b.
 q 2.9 | An object of mass m is dropped from rest, and air pushes up on it with a force of size bv. Which equation gives its speed as a function of time?
-+ v = (mg/b)(1 − e^(−bt/m))
-- v = (mg/b)e^(−bt/m)
++ v = (mg/b)(1 − e^{−bt/m})
+- v = (mg/b)e^{−bt/m}
 - v = gt − bt/m
-- v = (mg/b)(1 − e^(−mt/b))
+- v = (mg/b)(1 − e^{−mt/b})
 = Solving m dv/dt = mg − bv with v(0) = 0 gives this. It starts at 0 and gets close to mg/b, and the exponent bt/m has no units.
 q 2.10 | A car goes over the top of a hill shaped like a circle with a radius of 40 m. What is the greatest speed at which it stays on the road? (g = 10 m/s²)
 ~ sqrt(400) = 20

@@ -205,15 +205,15 @@ f 8.2 | Pressure and depth (Translation Between Representations)
 Students lower a sensor into two liquids and record the gauge pressure.
 @grid Depth (m) | Gauge pressure (kPa)
 Water: 0,0 2,20
-Liquid X: 0,0 2,16
+Liquid X: 0,0 2,15
 
 a 1 | Explain what the slope of each line stands for.
 * ρg, the density times g
 = P = ρgh, so the slope is ρg.
 a 1 | Calculate the density of liquid X. Use g = 10 m/s².
-~ 16000/2/10 = 800
-* 800 kg/m³
-= Slope = 16,000/2 = 8,000 Pa/m, and 8,000/10 = 800 kg/m³.
+~ 15000/2/10 = 750
+* 750 kg/m³
+= Slope = 15,000/2 = 7,500 Pa/m, and 7,500/10 = 750 kg/m³.
 a 1 | Describe how the graph would change if the sensor showed absolute pressure.
 * Both lines would start at the air pressure, with the same slopes
 = Both lines would move up by about 100 kPa. The slopes would stay the same.

@@ -104,7 +104,7 @@ f 11.3 | Is it ohmic? (Translation Between Representations)
 The graph shows the current through two devices at different voltages.
 @grid Voltage (V) | Current (A)
 Device 1: 0,0 6,3
-~Device 2: 0,0 1,0.9 2,1.5 4,2.1 6,2.4
+~Device 2: 0,0 1,1 2,1.6 4,2.2 6,2.5
 
 a 1 | Identify the device that follows Ohm’s law, and explain.
 * Device 1, because its line is straight and goes through zero
@@ -114,10 +114,10 @@ a 1 | Calculate the resistance of device 1.
 * 2.0 Ω
 = R = V/I = 6/3 = 2.0 Ω.
 a 1 | Describe how the resistance of device 2 changes as the voltage rises.
-~ 1/0.9 = 1.11
-~ 6/2.4 = 2.5
-* It rises, from about 1.1 Ω to 2.5 Ω
-= V/I grows from 1/0.9 = 1.1 Ω to 6/2.4 = 2.5 Ω.
+~ 1/1 = 1
+~ 6/2.5 = 2.4
+* It rises, from 1.0 Ω to 2.4 Ω
+= V/I grows from 1/1 = 1.0 Ω to 6/2.5 = 2.4 Ω.
 a 1 | Suggest what device 2 could be, and explain.
 * A light bulb, whose filament gets hot
 = It could be a filament bulb. Its wire gets hot, and hot metal has more resistance.

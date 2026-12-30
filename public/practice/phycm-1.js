@@ -86,7 +86,7 @@ a 2 | Derive an expression for the speed as a function of time.
 = dv/dt = −bv, so dv/v = −b dt. Integrating gives ln(v/v₀) = −bt, so v = v₀e^{−bt}.
 a 1 | Derive the total distance that the boat travels.
 * v₀/b
-= x = ∫₀^∞ v₀e^{−bt} dt = v₀/b.
+= x = ∫₀^{∞} v₀e^{−bt} dt = v₀/b.
 a 1 | The boat slows from 8.0 m/s to 4.0 m/s in 5.0 s. Calculate b.
 ~ ln(2)/5 = 0.1386
 * 0.14 s⁻¹

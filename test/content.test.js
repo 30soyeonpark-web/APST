@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { COURSES } from '../public/js/syllabus.js';
 import { parseLessons, parsePractice, lessonHTML, width } from '../public/js/lesson.js';
+import { pastOf } from '../public/js/past.js';
 
 const only = process.env.ONLY, root = new URL('../public/', import.meta.url); // ONLY=bio-1 checks one unit
 // Finds shapes and labels that would be cut off by the edge of their picture.
@@ -48,6 +49,12 @@ for (const c of COURSES) for (const u of c.units) {
 }
 
 // Mock exams: the real number of questions, shared between units the way the College Board weights them.
+test('every unit has at least 15 free-response questions, the official ones included', async () => {
+  for (const c of COURSES) for (const u of c.units) {
+    const own = parsePractice((await import(new URL(`practice/${c.id}-${u.n}.js`, root))).default).frq.length, official = pastOf(c.id).filter((q) => q.kind === 'frq' && q.units.includes(u.n)).length;
+    assert.ok(own + official >= 15, `${c.id}-${u.n} has ${own + official}`);
+  }
+});
 for (const c of COURSES) {
   if (only && !`mock-${c.id}`.startsWith(only)) continue;
   test(`${c.name} mock exam`, async () => {

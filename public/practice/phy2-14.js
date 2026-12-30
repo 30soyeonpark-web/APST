@@ -80,7 +80,7 @@ a 1 | Describe the motion of one point of the rope, and state the type of wave.
 f 14.2 | Two graphs of one wave (Translation Between Representations)
 The graph shows a wave on a string at t = 0. The wave moves to the right at 2.0 m/s.
 @grid Position (m) | Displacement (cm)
-~String: 0,0 0.2,3 0.4,0 0.6,-3 0.8,0 1.0,3 1.2,0 1.4,-3 1.6,0
+~String: 0,0 0.05,1.1481 0.1,2.1213 0.15,2.7716 0.2,3 0.25,2.7716 0.3,2.1213 0.35,1.1481 0.4,0 0.45,-1.1481 0.5,-2.1213 0.55,-2.7716 0.6,-3 0.65,-2.7716 0.7,-2.1213 0.75,-1.1481 0.8,0 0.85,1.1481 0.9,2.1213 0.95,2.7716 1,3 1.05,2.7716 1.1,2.1213 1.15,1.1481 1.2,0 1.25,-1.1481 1.3,-2.1213 1.35,-2.7716 1.4,-3 1.45,-2.7716 1.5,-2.1213 1.55,-1.1481 1.6,0
 
 a 1 | State the amplitude and the wavelength.
 * 3.0 cm and 0.80 m

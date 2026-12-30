@@ -88,7 +88,8 @@ function graph(head, lines, grid = false) {
   let g = '';
   if (grid) {
     for (const v of ticks(y0, y1, 8).out) g += `<path d="M${L} ${r1(Y(v))}H${W - 8}" stroke="#dfe2e4" stroke-width="1"/>${text(L - 7, r1(Y(v)), num(v), 'end', '', 13)}`;
-    if (nx) for (const v of ticks(x0, x1, 8).out) g += `<path d="M${r1(X(v))} ${T - 6}V${B}" stroke="#dfe2e4" stroke-width="1"/>${text(r1(X(v)), B + 17, num(v), 'middle', '', 13)}`;
+    const xt = ticks(x0, x1, 10).out; // short labels fit closer together
+    if (nx) for (const v of xt.some((v) => num(v).length > 2) ? ticks(x0, x1, 8).out : xt) g += `<path d="M${r1(X(v))} ${T - 6}V${B}" stroke="#dfe2e4" stroke-width="1"/>${text(r1(X(v)), B + 17, num(v), 'middle', '', 13)}`;
   }
   g += `<path d="M${L} 12V${B}H${W - 8}" fill="none" stroke="#17191c" stroke-width="1.8"/>`;
   if (y0 < 0) g += `<path d="M${L} ${r1(Y(0))}H${W - 8}" stroke="#a9aeb3" stroke-width="1.5"/>`;

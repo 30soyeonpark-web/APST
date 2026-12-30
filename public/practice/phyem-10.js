@@ -100,7 +100,7 @@ a 1 | Use Gauss’s law to derive the field between them.
 = E(2πrL) = λL/ε₀, so E = λ/(2πε₀r).
 a 1 | Derive the difference in potential.
 * (λ/(2πε₀)) ln(b/a)
-= ΔV = ∫ₐ^b E dr = (λ/(2πε₀)) ln(b/a).
+= ΔV = ∫ₐ^{b} E dr = (λ/(2πε₀)) ln(b/a).
 a 1 | Derive the capacitance per length.
 * 2πε₀/ln(b/a)
 = C/L = λ/ΔV = 2πε₀/ln(b/a).
@@ -198,16 +198,16 @@ a 1 | Name two reasons to use a dielectric in a real capacitor.
 f 10.3 | Which capacitor is better? (Experimental Design and Analysis)
 Students charge a capacitor to different voltages and measure the charge on it.
 @grid Voltage (V) | Charge (μC)
-Capacitor: 0,0 10,47
+Capacitor: 0,0 10,50
 
 a 1 | Calculate the capacitance.
-~ 47/10 = 4.7
-* 4.7 μF
-= The slope is 47/10 = 4.7 μF.
+~ 50/10 = 5
+* 5.0 μF
+= The slope is 50/10 = 5.0 μF.
 a 1 | State what the area under the line stands for, and calculate it.
-~ 0.5*47*10 = 235
-* The stored energy, 240 μJ
-= It’s the energy: ½(47)(10) = 235 μJ.
+~ 0.5*50*10 = 250
+* The stored energy, 250 μJ
+= It’s the energy: ½(50)(10) = 250 μJ.
 a 1 | Describe a way to measure the charge.
 * Discharge it through a resistor and find the area under the current–time graph
 = Discharge it through a resistor and record the current. The charge is the area under the current–time graph.

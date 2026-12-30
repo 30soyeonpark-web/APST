@@ -114,20 +114,20 @@ a 1 | Rain cuts μ to one quarter. Determine the factor by which the greatest sp
 = v depends on √μ, so it’s half as large.
 
 f 2.5, 2.3 | A person in an elevator (Translation Between Representations)
-A 60 kg person stands on a scale in an elevator. Use g = 10 m/s².
+A 50 kg person stands on a scale in an elevator. Use g = 10 m/s².
 @grid Time (s) | Scale reading (N)
-Reading: 0,600 2,600 2,720 5,720 5,600 9,600 9,480 12,480
+Reading: 0,500 2,500 2,600 5,600 5,500 9,500 9,400 12,400
 
 a 1 | Calculate the acceleration between t = 2 s and t = 5 s.
-~ (720-600)/60 = 2
+~ (600-500)/50 = 2
 * 2.0 m/s² upward
-= Net force = 720 − 600 = 120 N up, so a = 120/60 = 2.0 m/s² up.
+= Net force = 600 − 500 = 100 N up, so a = 100/50 = 2.0 m/s² up.
 a 1 | The elevator starts at rest. Calculate its velocity at t = 7 s.
 ~ 2*3 = 6
 * 6.0 m/s upward
 = It speeds up for 3 s: 2.0 × 3 = 6.0 m/s. After that the velocity is constant.
 a 1 | Describe the motion from t = 9 s to t = 12 s.
-~ (480-600)/60 = -2
+~ (400-500)/50 = -2
 * It moves up while slowing to a stop
 = a = −2.0 m/s², so it slows from 6.0 m/s to zero while still moving up.
 a 1 | Describe the force that forms a Newton’s third law pair with the scale’s push on the person.

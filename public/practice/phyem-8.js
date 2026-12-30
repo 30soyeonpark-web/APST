@@ -68,7 +68,7 @@ a 1 | Write an expression for the field dE at P from a small piece dx at positio
 a 2 | Integrate it to derive the field at P.
 * Limits from 0 to L
 * E = kQ/(d(L + d))
-= E = k(Q/L)[1/(L + d − x)]₀^L = k(Q/L)(1/d − 1/(L + d)) = kQ/(d(L + d)).
+= E = k(Q/L)[1/(L + d − x)]₀^{L} = k(Q/L)(1/d − 1/(L + d)) = kQ/(d(L + d)).
 a 1 | Show what this becomes when d is much larger than L.
 * kQ/d², as for a point charge
 = Then L + d ≈ d, so E ≈ kQ/d², the field of a point charge.
@@ -86,7 +86,7 @@ a 2 | Derive its size.
 ~ 2/pi = 0.637
 * dE_y = kλ sin θ dθ/R with λ = Q/(πR)
 * E = 2kQ/(πR²)
-= E = ∫₀^π (kλ/R) sin θ dθ = 2kλ/R. With λ = Q/(πR), E = 2kQ/(πR²).
+= E = ∫₀^{π} (kλ/R) sin θ dθ = 2kλ/R. With λ = Q/(πR), E = 2kQ/(πR²).
 a 1 | The other half is added with the same charge. State the field at the center.
 * Zero
 = It’s zero. The two halves cancel.
@@ -98,7 +98,7 @@ f 8.6, 8.5 | A solid ball of charge (Mathematical Routines)
 An insulating ball of radius R has a charge density ρ = br, where b is a constant and r is the distance from the center.
 a 1 | Derive the total charge.
 * Q = πbR⁴
-= Q = ∫₀^R br(4πr²)dr = πbR⁴.
+= Q = ∫₀^{R} br(4πr²)dr = πbR⁴.
 a 2 | Use Gauss’s law to derive the field for r < R.
 * E(4πr²) = πbr⁴/ε₀
 * E = br²/(4ε₀)

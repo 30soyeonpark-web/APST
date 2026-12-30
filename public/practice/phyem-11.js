@@ -87,7 +87,7 @@ a 2 | Integrate to derive the total resistance.
 ~ ln(2) = 0.693
 * Limits from 0 to L
 * R = (ρL/A₀) ln 2
-= R = (ρ/A₀)∫₀^L dx/(1 + x/L) = (ρL/A₀) ln 2.
+= R = (ρ/A₀)∫₀^{L} dx/(1 + x/L) = (ρL/A₀) ln 2.
 a 1 | Show that this value is reasonable by comparing it with two plain cylinders.
 * It’s between ρL/(2A₀) and ρL/A₀
 = A cylinder with the largest area has ρL/(2A₀), and one with the smallest has ρL/A₀. The result, 0.69ρL/A₀, is between them.
@@ -169,7 +169,7 @@ a 1 | A second identical resistor is put in parallel with the first. State the e
 f 11.8, 11.5 | Finding a capacitance from a graph (Translation Between Representations)
 A capacitor discharges through a 10 kΩ resistor. The graph shows ln V against time.
 @grid Time (s) | ln V
-Data: 0,2.4 4,0.4
+Data: 0,2.5 4,0.5
 
 a 1 | Explain why this graph is a straight line.
 * ln V = ln V₀ − t/(RC)
@@ -179,9 +179,9 @@ a 1 | Calculate the capacitance.
 * 200 μF
 = The slope is −2.0/4 = −0.50 s⁻¹ = −1/(RC). RC = 2.0 s, so C = 2.0/10,000 = 200 μF.
 a 1 | Calculate the voltage at t = 0.
-~ exp(2.4) = 11.02
-* 11 V
-= V₀ = e^{2.4} = 11 V.
+~ exp(2.5) = 12.18
+* 12 V
+= V₀ = e^{2.5} = 12 V.
 a 1 | The voltmeter has a resistance of only 100 kΩ. State the effect on the calculated C, and explain.
 ~ 10*100/110 = 9.09
 * Too small, because the real resistance is lower than 10 kΩ

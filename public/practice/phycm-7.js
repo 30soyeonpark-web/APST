@@ -166,7 +166,7 @@ a 1 | Explain why the swings must be small.
 f 7.3, 7.1 | Three graphs (Translation Between Representations)
 The graph shows the velocity of a 0.25 kg block on a spring.
 @grid Time (s) | Velocity (m/s)
-~Velocity: 0,0 0.1,-0.6 0.2,0 0.3,0.6 0.4,0 0.5,-0.6 0.6,0 0.7,0.6 0.8,0
+~Velocity: 0,0 0.025,-0.2296 0.05,-0.4243 0.075,-0.5543 0.1,-0.6 0.125,-0.5543 0.15,-0.4243 0.175,-0.2296 0.2,0 0.225,0.2296 0.25,0.4243 0.275,0.5543 0.3,0.6 0.325,0.5543 0.35,0.4243 0.375,0.2296 0.4,0 0.425,-0.2296 0.45,-0.4243 0.475,-0.5543 0.5,-0.6 0.525,-0.5543 0.55,-0.4243 0.575,-0.2296 0.6,0 0.625,0.2296 0.65,0.4243 0.675,0.5543 0.7,0.6 0.725,0.5543 0.75,0.4243 0.775,0.2296 0.8,0
 
 a 1 | State the period, and calculate the angular frequency.
 ~ 2*pi/0.4 = 15.7

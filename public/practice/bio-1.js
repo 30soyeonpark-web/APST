@@ -229,7 +229,7 @@ a 1 | Cooling the cooked egg doesn’t make it clear again. Explain why.
 * The tangled proteins don’t go back to their original folding
 = The unfolded proteins have stuck to each other. Cooling doesn’t separate them, so they can’t fold back into their first shape.
 
-f 1.7, 1.6 | One gene, two proteins
+f 1.7, 1.6 | One hormone, two species
 A hormone is a short protein. Species A and species B have versions of the hormone that differ in 2 of 51 amino acids. Species B’s hormone works in species A.
 a 1 | Describe how DNA and protein are alike in the way they’re built.
 * Both are polymers with a specific order of monomers and two different ends

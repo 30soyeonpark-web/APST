@@ -65,7 +65,7 @@ A thin rod of length L with uniform charge Q lies along the x axis from x = 0 to
 a 2 | Derive the potential at P. Take V = 0 at infinity.
 * dV = k(Q/L)dx/(L + d − x)
 * V = (kQ/L) ln((L + d)/d)
-= V = ∫₀^L k(Q/L)dx/(L + d − x) = (kQ/L) ln((L + d)/d).
+= V = ∫₀^{L} k(Q/L)dx/(L + d − x) = (kQ/L) ln((L + d)/d).
 a 1 | Use the potential to derive the field at P.
 * E = −dV/dd = kQ/(d(L + d))
 = E = −dV/dd = −(kQ/L)(1/(L + d) − 1/d) = kQ/(d(L + d)).
@@ -121,7 +121,7 @@ a 1 | Derive the field between them.
 a 2 | Integrate to derive the difference in potential between the ball and the shell.
 * ΔV = ∫ E dr from a to b
 * kQ(1/a − 1/b)
-= V_a − V_b = ∫ₐ^b (kQ/r²)dr = kQ(1/a − 1/b).
+= V_a − V_b = ∫ₐ^{b} (kQ/r²)dr = kQ(1/a − 1/b).
 a 1 | State the potential outside the shell.
 * Zero
 = The total charge is zero, so the field and the potential are zero outside.
@@ -177,7 +177,7 @@ a 1 | Write the potential at P from a thin ring of radius r and width dr.
 a 2 | Integrate to derive the potential.
 * Limits from 0 to R
 * V = 2πkσ(√(R² + z²) − z)
-= V = 2πkσ[√(r² + z²)]₀^R = 2πkσ(√(R² + z²) − z).
+= V = 2πkσ[√(r² + z²)]₀^{R} = 2πkσ(√(R² + z²) − z).
 a 1 | Derive the field on the axis.
 * E = 2πkσ(1 − z/√(R² + z²))
 = E = −dV/dz = 2πkσ(1 − z/√(R² + z²)).

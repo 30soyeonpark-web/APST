@@ -66,7 +66,7 @@ A thin uniform rod has mass M and length L.
 a 2 | Use integration to derive its rotational inertia about one end.
 * I = ∫x² dm with dm = (M/L) dx
 * ML²/3
-= I = ∫₀^L x²(M/L) dx = (M/L)(L³/3) = ML²/3.
+= I = ∫₀^{L} x²(M/L) dx = (M/L)(L³/3) = ML²/3.
 a 1 | Use the parallel axis theorem to find it about the center.
 ~ 1/3-1/4 = 0.0833
 * ML²/12
@@ -211,7 +211,7 @@ a 1 | Solve it.
 = dω/ω = −(b/I)dt, so ω = ω₀e^{−bt/I}.
 a 1 | Derive the total angle that it turns through before it stops.
 * Iω₀/b
-= θ = ∫₀^∞ ω dt = Iω₀/b.
+= θ = ∫₀^{∞} ω dt = Iω₀/b.
 a 1 | Calculate the time to fall to 10% of ω₀ for I = 0.050 kg·m² and b = 0.010 N·m·s.
 ~ ln(10)*0.05/0.01 = 11.5
 * 12 s

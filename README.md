@@ -39,6 +39,7 @@ The Google and Apple buttons appear by themselves once each one is switched on i
 - Units, topics, exam dates, exam format and score data: `public/js/syllabus.js`. Update the dates and scores each autumn from the College Board pages listed there.
 - Lessons: `public/lessons/<course>-<unit>.js`. Practice questions: `public/practice/<course>-<unit>.js`. The writing format is explained at the top of `public/js/lesson.js`.
 - College Board questions: `public/js/pastlist.js` lists each question's official PDF, page, points and topics. Each summer, add the new year's free-response questions and take out the oldest year once the College Board removes it. Never copy the questions themselves.
+- Free-response questions: every unit needs at least 15, counting the official ones, and a test checks this. When an old year goes away, add new questions at the end of `public/practice/<course>-<unit>.js`. New ones always go last, because saved progress is matched by position.
 - Mock exams: `public/mock/<course>-1.js` holds the multiple-choice questions, in the same writing format. The free-response half uses the College Board sets from 2025 on, so it updates with `pastlist.js`. The pages are in `public/js/mock.js`.
 - The weekly plan and mock exam scoring: `public/js/study.js`
 - Colors and layout: `public/style.css`
