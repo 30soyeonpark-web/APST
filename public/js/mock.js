@@ -17,7 +17,12 @@ export default function mock(h) {
   const { ui, esc, plural, bar, out, sub, load, loading, draw, sound, topicLink } = h;
   let timer = 0;
   const now = () => S.mock[S.subject], exam = () => sub().exam;
-  const data = () => load('mock', S.subject, 1)?.mcq;
+  // Units are mixed, like on the real exam, but always in the same order, so saved answers still match.
+  const mixed = {};
+  const data = () => {
+    const all = load('mock', S.subject, 1)?.mcq; if (!all) return null;
+    return mixed[S.subject] ??= all.map((q, i) => [Math.imul(i + 11, 2654435761) >>> 0, q]).sort((a, b) => a[0] - b[0]).map(([, q]) => q);
+  };
   // Free-response sets in today's format: 2025 and later.
   const sets = () => groupsOf(pastOf(S.subject).filter((q) => q.kind === 'frq' && q.year >= 2025));
   const set = (m = now()) => (sets().find(([g]) => g === m.set) ?? sets()[0])[1];
@@ -65,14 +70,14 @@ export default function mock(h) {
   function choice(m) {
     const all = data(); if (!all) return head() + loading('mock', S.subject, 1);
     const q = all[m.at], pick = m.picks[m.at], done = Object.keys(m.picks).length, on = m.flags.includes(m.at);
-    return `${strip(m, 'Section 1', all.length)}<section class="q one"><h1 class="ask" tabindex="-1">${inline(q.question)}</h1>${q.pic}<div class="opts" role="group" aria-label="Choices">${q.options.map((o, j) => `<button class="opt" data-a="mock-pick" data-id="o" data-i="${j}" aria-pressed="${pick === j}"><b>${L[j]}</b><span>${inline(o)}</span></button>`).join('')}</div></section>
+    return `${strip(m, 'Section 1', all.length)}<section class="q one"><h1 class="asked" tabindex="-1">${inline(q.question)}</h1>${q.pic}<div class="opts" role="group" aria-label="Choices">${q.options.map((o, j) => `<button class="opt" data-a="mock-pick" data-id="o" data-i="${j}" aria-pressed="${pick === j}"><b>${L[j]}</b><span>${inline(o)}</span></button>`).join('')}</div></section>
     ${steps(m, all.length, `<button class="btn line" data-a="mock-flag" data-id="flag" aria-pressed="${on}">${on ? 'Marked' : 'Mark for later'}</button>`)}
     <section class="box"><h2>${done} of ${all.length} answered</h2>${m.flags.length ? `<p>${plural(m.flags.length, 'question')} marked for later</p>` : ''}${map(m, all.length, (i) => m.picks[i] !== undefined)}<div class="acts"><button class="btn ${done === all.length ? '' : 'line'}" data-a="mock-next">${ui.sure === 'next' ? `${plural(all.length - done, 'question')} left blank. Tap again to finish` : 'Finish Section 1'}</button>${quit()}</div><p class="fine">There’s no penalty for guessing, so answer every question.</p></section>`;
   }
   const pause = () => `<section class="box done"><h1 tabindex="-1">Section 1 is finished</h1><p class="big-p">Take a break of up to 10 minutes, like on exam day. The clock is stopped.</p><p>Next: ${plural(exam().frq, 'free-response question')} in ${exam().frqTime}. Get your paper ready.</p><div class="acts"><button class="btn lg" data-a="mock-frq">Start Section 2</button></div></section>`;
   function written(m) {
     const all = set(m), q = all[m.at];
-    return `${strip(m, 'Section 2', all.length)}<section class="q one"><p class="sub">${esc(q.label)}, ${esc(q.type)}</p><h1 class="ask" tabindex="-1">${esc(q.about)}</h1><p><b>${plural(q.points, 'point')}.</b> Try to finish in about ${q.min} minutes.</p><div class="acts">${out(q.open, `Open question ${m.at + 1} <span>page ${q.page}</span>`, 'btn')}</div><p class="fine">It opens on the College Board’s website. If the PDF opens at the first page, scroll to page ${q.page}. Write your answer on paper.</p></section>
+    return `${strip(m, 'Section 2', all.length)}<section class="q one"><p class="sub">${esc(q.label)}, ${esc(q.type)}</p><h1 class="asked" tabindex="-1">${esc(q.about)}</h1><p><b>${plural(q.points, 'point')}.</b> Try to finish in about ${q.min} minutes.</p><div class="acts">${out(q.open, `Open question ${m.at + 1} <span>page ${q.page}</span>`, 'btn')}</div><p class="fine">It opens on the College Board’s website. If the PDF opens at the first page, scroll to page ${q.page}. Write your answer on paper.</p></section>
     ${steps(m, all.length)}<section class="box">${map(m, all.length, () => false)}<div class="acts"><button class="btn ${m.at === all.length - 1 ? '' : 'line'}" data-a="mock-next">${ui.sure === 'next' ? 'Tap again to finish' : 'Finish Section 2'}</button>${quit()}</div></section>`;
   }
   function scoring(m) {

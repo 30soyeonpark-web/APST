@@ -19,6 +19,7 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const date = (iso, o) => new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', o);
 const sub = () => SUBJECTS[S.subject];
 const unitOf = (n, s = sub()) => s.units.find((u) => u.n === Number(n));
+const counted = (s) => s.units.filter((u) => !u.extra); // research methods isn't one of the College Board's units
 const unitName = (n) => unitOf(n)?.title;
 const NAV = [['home', 'Units', 'book'], ['practice', 'Practice', 'quiz'], ['mock', 'Mock exam', 'clock'], ['cards', 'Cards', 'cards'], ['exams', 'Exam facts', 'info']];
 
@@ -51,7 +52,7 @@ function home() {
   const next = topics.find((t) => !isDone(k, t.id)), count = topics.filter((t) => isDone(k, t.id)).length;
   const exam = left > 1 ? `${left} days until the exam` : left === 1 ? 'The exam is tomorrow' : left === 0 ? 'The exam is today' : '';
   const more = [exam, n ? `<span class="small-only">${n} day streak</span>` : ''].filter(Boolean).join('. ');
-  return `<section class="today"><div><h1 tabindex="-1">${esc(s.name)}</h1><p>${s.units.filter((u) => !u.extra).length} units${s.units.some((u) => u.extra) ? ' plus research methods' : ''}, ${topics.length} topics, in the same order as the College Board’s course outline.</p>${more ? `<p>${more}</p>` : ''}${next ? `<a class="btn lg" href="#learn/${k}/${next.id}">${count ? 'Continue with' : 'Start with'} ${next.id}</a>` : '<a class="btn lg" href="#practice">Practice questions</a>'}</div>${toyHTML(...TOY_OF(k))}</section>
+  return `<section class="today"><div><h1 tabindex="-1">${esc(s.name)}</h1><p>${counted(s).length} units${s.units.some((u) => u.extra) ? ' plus research methods' : ''}, ${topics.length} topics, in the same order as the College Board’s course outline.</p>${more ? `<p>${more}</p>` : ''}${next ? `<a class="btn lg" href="#learn/${k}/${next.id}">${count ? 'Continue with' : 'Start with'} ${next.id}</a>` : '<a class="btn lg" href="#practice">Practice questions</a>'}</div>${toyHTML(...TOY_OF(k))}</section>
   ${thisWeek(due)}
   <section><h2>Choose a unit</h2><div class="tiles">${s.units.map((u) => { const d = doneIn(k, u), all = u.topics.length; return `<a class="unit" href="#learn/${k}/${u.n}"><strong>${u.n}</strong><b>${esc(u.title)}</b><span>${bar((d / all) * 100)}${d === all ? 'Unit complete' : d ? `${d} of ${all} topics done` : `${all} topics`}<em>${u.extra ? '25% of multiple choice' : `${u.weight} of the exam`}</em></span></a>`; }).join('')}</div></section>
 `;
@@ -178,7 +179,7 @@ function official() {
 
 /* ---------- Exam facts ---------- */
 const pc = (v) => `${v.toFixed(1)}%`;
-const examRows = () => Object.entries(SUBJECTS).map(([k, s]) => `<tr><th scope="row"><div>${swatch(k)}<a href="#exams/${k}">${esc(s.name)}</a></div></th><td data-l="Units">${s.units.filter((u) => !u.extra).length}</td><td data-l="2027 exam">${date(s.exam.date, { weekday: 'short', month: 'long', day: 'numeric' })}, ${s.exam.time}</td><td data-l="Questions">${s.exam.mcq + s.exam.frq}</td><td data-l="Got a 3 or higher">${pc(s.scores[5])}</td></tr>`).join('');
+const examRows = () => Object.entries(SUBJECTS).map(([k, s]) => `<tr><th scope="row"><div>${swatch(k)}<a href="#exams/${k}">${esc(s.name)}</a></div></th><td data-l="Units">${counted(s).length}</td><td data-l="2027 exam">${date(s.exam.date, { weekday: 'short', month: 'long', day: 'numeric' })}, ${s.exam.time}</td><td data-l="Questions">${s.exam.mcq + s.exam.frq}</td><td data-l="Got a 3 or higher">${pc(s.scores[5])}</td></tr>`).join('');
 const examTable = () => `<table class="courses"><thead><tr><th scope="col">Course</th><th scope="col">Units</th><th scope="col">2027 exam</th><th scope="col">Questions</th><th scope="col">Got a 3 or higher in 2026</th></tr></thead><tbody>${examRows()}</tbody></table>`;
 function exams() {
   const k = SUBJECTS[ui.at[0]] ? ui.at[0] : S.subject ?? 'bio', s = SUBJECTS[k], e = s.exam, [a5, a4, a3, a2, a1, pass] = s.scores, link = (u) => (S.subject && !locked() ? `<a href="#learn/${k}/${u.n}">${esc(u.title)}</a>` : esc(u.title));
@@ -188,7 +189,7 @@ function exams() {
   <div class="chips" role="group" aria-label="Choose a course">${Object.entries(SUBJECTS).map(([x, c]) => `<a href="#exams/${x}" style="--p:${c.pastel}" ${x === k ? 'aria-current="true"' : ''}>${esc(c.short)}</a>`).join('')}</div>
   <section class="exam" style="--p:${s.pastel};--c:${s.color}"><h2>${esc(s.name)}</h2><div class="examgrid"><dl class="facts">${rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>
   <div><h3>Scores students got in 2026</h3><div class="scores">${score.map(([n, v]) => `<div class="${n < 3 ? 'low' : ''}"><b>${n}</b><i style="width:${(v / 36) * 100}%"></i><span>${pc(v)}</span></div>`).join('')}</div><p class="pass"><b>${pc(pass)}</b> got a 3 or higher. <b>${pc(a5 + a4)}</b> got a 4 or 5. <b>${pc(a5)}</b> got a 5.</p></div></div>
-  <h3>Units and how much each one counts</h3><table class="data units"><thead><tr><th scope="col">Unit</th><th scope="col">Name</th><th scope="col">Topics</th><th scope="col">Share of multiple choice</th></tr></thead><tbody>${s.units.filter((u) => !u.extra).map((u) => `<tr><th scope="row">${u.n}</th><td data-l="Name">${link(u)}</td><td data-l="Topics">${u.topics.length}</td><td data-l="Share">${u.weight}</td></tr>`).join('')}</tbody></table>${s.units.some((u) => u.extra) ? '<p class="fine">Research methods are tested inside every unit: about 25% of multiple choice, and both free-response questions.</p>' : ''}</section>
+  <h3>Units and how much each one counts</h3><table class="data units"><thead><tr><th scope="col">Unit</th><th scope="col">Name</th><th scope="col">Topics</th><th scope="col">Share of multiple choice</th></tr></thead><tbody>${counted(s).map((u) => `<tr><th scope="row">${u.n}</th><td data-l="Name">${link(u)}</td><td data-l="Topics">${u.topics.length}</td><td data-l="Share">${u.weight}</td></tr>`).join('')}</tbody></table>${s.units.some((u) => u.extra) ? '<p class="fine">Research methods are tested inside every unit: about 25% of multiple choice, and both free-response questions.</p>' : ''}</section>
   <section><h2>All eight exams</h2>${examTable()}</section>
   <section class="prose"><h2>Where this comes from</h2><p>Everything here was checked on ${CHECKED} against the College Board’s own pages: <a href="${SOURCES.dates}" target="_blank" rel="noopener">exam dates</a>, <a href="${SOURCES.scores}" target="_blank" rel="noopener">score distributions</a> and the <a href="${e.page}" target="_blank" rel="noopener">${esc(s.name)} exam page</a>. Start times can be different in some places. Your AP coordinator tells you exactly when and where to go.</p><p>A 3 is usually called passing, but each college decides which scores earn credit.</p></section>`;
 }
@@ -433,7 +434,7 @@ $('.hear').innerHTML = `${mark(132)}<span>${icon('sound', 18)}Change the colors<
 openBook($('#sample'));
 function speaker() { $$('[data-a="sound"]').forEach((b) => { b.innerHTML = icon(quiet.on ? 'mute' : 'sound', 24); b.setAttribute('aria-pressed', String(!quiet.on)); }); }
 speaker();
-$('#covers').innerHTML = ['bio', 'chem', 'env', 'psy', 'phy'].map((k) => { const s = SUBJECTS[k], how = k === 'phy' ? 'data-a="physics"' : `data-a="subject" data-k="${k}"`; return `<li style="--p:${s.pastel}"><h2><button ${how}>${k === 'phy' ? 'AP Physics' : s.name}</button></h2>${toyHTML(...TOY_OF(k))}<button class="try" ${how}>${k === 'phy' ? 'Choose from 4 courses' : `${s.units.length} units, ${allTopics(s).length} topics`}${icon('ar', 18)}</button></li>`; }).join('');
+$('#covers').innerHTML = ['bio', 'chem', 'env', 'psy', 'phy'].map((k) => { const s = SUBJECTS[k], how = k === 'phy' ? 'data-a="physics"' : `data-a="subject" data-k="${k}"`; return `<li style="--p:${s.pastel}"><h2><button ${how}>${k === 'phy' ? 'AP Physics' : s.name}</button></h2>${toyHTML(...TOY_OF(k))}<button class="try" ${how}>${k === 'phy' ? 'Choose from 4 courses' : `${counted(s).length} units, ${allTopics(s).length} topics`}${icon('ar', 18)}</button></li>`; }).join('');
 $$('#covers .toy').forEach((el) => mount(el, SUBJECTS[el.dataset.toy].color));
 $('#courses .put').innerHTML = examTable();
 { // The model beside the headline. Each shape belongs to a course.
@@ -468,5 +469,5 @@ start(changed).then(() => {
   ready = true;
   document.body.classList.toggle('accounts', account.on);
   if (account.on) changed();
-  if (ui.view) draw(); else if (/^(home|learn|practice|cards|account|login|signup|forgot|newpassword|guides|tutor|quiz|frq)\b/.test(location.hash.slice(1))) route();
+  if (ui.view) draw(); else if ([VIEWS, AUTH, MOVED].some((x) => Object.hasOwn(x, location.hash.slice(1).split('/')[0]))) route();
 }).catch((e) => { console.error(e); broken = `${e.message} Try again in a minute.`; if (!OPEN.includes(ui.view)) route(); });

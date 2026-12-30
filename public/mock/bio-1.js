@@ -1,5 +1,5 @@
 export default String.raw`
-q 1.1 | A lizard-sized insect can stand on a pond’s surface without sinking. Which property of water makes this possible?
+q 1.1 | A small insect can stand on a pond’s surface without sinking. Which property of water makes this possible?
 + Cohesion between water molecules at the surface
 - Water’s low density as a gas
 - Covalent bonds between neighboring water molecules
