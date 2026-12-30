@@ -7,6 +7,7 @@ import { page as notePage, mountNotes, leave as leaveNotes } from './notebook.js
 import { burst } from './play.js';
 import { openPaper } from './printout.js';
 import { icon, logo, mark } from './art.js';
+import { emblem, dial } from './emblem.js';
 import { play, change, isPlaying, sound, quiet, hush } from './chime.js';
 import { toyHTML, mount, TOY_OF } from './toys.js';
 import { openBook } from './book.js';
@@ -22,6 +23,11 @@ const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const date = (iso, o) => new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', o);
 const sub = () => SUBJECTS[S.subject];
+// S.subject is the last course they studied. It only counts as chosen once they pick or open one in this visit.
+let on = ''; try { on = sessionStorage.getItem('apst.on') ?? ''; } catch { /* asks again on every page load */ }
+const chosen = () => Boolean(S.subject && on === S.subject);
+const mark1 = (k) => { on = k; try { if (k) sessionStorage.setItem('apst.on', k); else sessionStorage.removeItem('apst.on'); } catch { /* kept until the page closes */ } };
+const enter = (k) => { mark1(k); setSubject(k); };
 const unitOf = (n, s = sub()) => s.units.find((u) => u.n === Number(n));
 const counted = (s) => s.units.filter((u) => !u.extra); // research methods isn't one of the College Board's units
 const unitName = (n) => unitOf(n)?.title;
@@ -60,6 +66,17 @@ function home() {
   ${thisWeek(due)}
   <section><h2>Choose a unit</h2><div class="tiles">${s.units.map((u) => { const d = doneIn(k, u), all = u.topics.length; return `<a class="unit" href="#learn/${k}/${u.n}"><strong>${u.n}</strong><b>${esc(u.title)}</b><span>${bar((d / all) * 100)}${d === all ? 'Unit complete' : d ? `${d} of ${all} topics done` : `${all} topics`}<em>${u.extra ? '25% of multiple choice' : `${u.weight} of the exam`}</em></span></a>`; }).join('')}</div></section>
 `;
+}
+
+/* ---------- Choose a course ---------- */
+const WHY = { practice: 'to see its practice questions', mock: 'to take its mock exam', cards: 'to review its cards', plan: 'to see your study plan' };
+const share = (k) => { const all = allTopics(SUBJECTS[k]); return all.filter((t) => isDone(k, t.id)).length / all.length; };
+function choosePage() {
+  const k = S.subject, next = k && allTopics().find((t) => !isDone(k, t.id)), started = k && (share(k) || S.days.length);
+  const gate = (x) => { const s = SUBJECTS[x], done = share(x); return `<li><button class="gate" data-a="subject" data-k="${x}" style="--p:${s.pastel};--c:${s.color}">${emblem(x, 76)}<b>${esc(s.name)}</b><span>${done ? `${Math.max(1, Math.round(done * 100))}% done` : `Exam ${date(s.exam.date, { month: 'long', day: 'numeric' })}`}</span>${done ? bar(done * 100) : ''}</button></li>`; };
+  return `<div class="unit-top"><div><h1 tabindex="-1">Choose a course</h1><p class="sub">Pick one ${WHY[ui.view] ?? 'to see its lessons'}. You can switch any time.</p></div></div>
+  ${started ? `<button class="resume" data-a="subject" data-k="${k}" data-to="${ui.view === 'home' && next ? `learn/${k}/${next.id}` : ''}" style="--p:${sub().pastel};--c:${sub().color}">${dial(share(k), emblem(k, 34), 64)}<span><b>Continue ${esc(sub().name)}</b>${ui.view === 'home' && next ? `Next: ${next.id} ${esc(next.title)}` : 'Pick up where you left off'}</span>${icon('ar', 24)}</button>` : ''}
+  <ul class="gates">${Object.keys(SUBJECTS).map(gate).join('')}</ul>`;
 }
 
 /* ---------- Study plan: the topics that are left, spread over the weeks that are left ---------- */
@@ -185,12 +202,15 @@ function official() {
 const pc = (v) => `${v.toFixed(1)}%`;
 const examRows = () => Object.entries(SUBJECTS).map(([k, s]) => `<tr><th scope="row"><div>${swatch(k)}<a href="#exams/${k}">${esc(s.name)}</a></div></th><td data-l="Units">${counted(s).length}</td><td data-l="2027 exam">${date(s.exam.date, { weekday: 'short', month: 'long', day: 'numeric' })}, ${s.exam.time}</td><td data-l="Questions">${s.exam.mcq + s.exam.frq}</td><td data-l="Got a 3 or higher">${pc(s.scores[5])}</td></tr>`).join('');
 const examTable = () => `<table class="courses"><thead><tr><th scope="col">Course</th><th scope="col">Units</th><th scope="col">2027 exam</th><th scope="col">Questions</th><th scope="col">Got a 3 or higher in 2026</th></tr></thead><tbody>${examRows()}</tbody></table>`;
+const examHead = (k) => `<div class="top"><div><h1 tabindex="-1">Exam facts</h1><span class="sub">Dates, times, questions and scores from the College Board</span></div></div>
+  <div class="chips" role="group" aria-label="Choose a course">${Object.entries(SUBJECTS).map(([x, c]) => `<a href="#exams/${x}" style="--p:${c.pastel}" ${x === k ? 'aria-current="true"' : ''}>${esc(c.short)}</a>`).join('')}</div>`;
+const allExams = () => `${examHead('')}<section><h2>All eight exams</h2>${examTable()}</section><p class="fine">Choose a course above for its format, scores and units.</p>`;
 function exams() {
-  const k = SUBJECTS[ui.at[0]] ? ui.at[0] : S.subject ?? 'bio', s = SUBJECTS[k], e = s.exam, [a5, a4, a3, a2, a1, pass] = s.scores, link = (u) => (S.subject && !locked() ? `<a href="#learn/${k}/${u.n}">${esc(u.title)}</a>` : esc(u.title));
+  const k = Object.hasOwn(SUBJECTS, ui.at[0] ?? '') ? ui.at[0] : chosen() ? S.subject : ''; if (!k) return allExams();
+  const s = SUBJECTS[k], e = s.exam, [a5, a4, a3, a2, a1, pass] = s.scores, link = (u) => (!locked() ? `<a href="#learn/${k}/${u.n}">${esc(u.title)}</a>` : esc(u.title));
   const rows = [['Date', date(e.date, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })], ['Start time', `${e.time === '8 a.m.' ? 'Morning session, 8 a.m.' : 'Afternoon session, 12 p.m. (noon)'} local time at most schools`], ['Length', e.length], ['Total questions', `${e.mcq + e.frq}`], ['Multiple choice', `${e.mcq} questions, ${e.mcqTime}, ${e.mcqShare}% of the score`], ['Free response', `${e.frq} questions, ${e.frqTime}, ${e.frqShare}% of the score`], ['How you take it', e.how], ['Calculator', e.calculator ? 'Allowed' : 'Not needed, and not listed as allowed'], ['Reference sheet', e.sheet ? 'Given to you during the exam' : 'None']];
   const score = [[5, a5], [4, a4], [3, a3], [2, a2], [1, a1]];
-  return `<div class="top"><div><h1 tabindex="-1">Exam facts</h1><span class="sub">Dates, times, questions and scores from the College Board</span></div></div>
-  <div class="chips" role="group" aria-label="Choose a course">${Object.entries(SUBJECTS).map(([x, c]) => `<a href="#exams/${x}" style="--p:${c.pastel}" ${x === k ? 'aria-current="true"' : ''}>${esc(c.short)}</a>`).join('')}</div>
+  return `${examHead(k)}
   <section class="exam" style="--p:${s.pastel};--c:${s.color}"><h2>${esc(s.name)}</h2><div class="examgrid"><dl class="facts">${rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>
   <div><h3>Scores students got in 2026</h3><div class="scores">${score.map(([n, v]) => `<div class="${n < 3 ? 'low' : ''}"><b>${n}</b><i style="width:${(v / 36) * 100}%"></i><span>${pc(v)}</span></div>`).join('')}</div><p class="pass"><b>${pc(pass)}</b> got a 3 or higher. <b>${pc(a5 + a4)}</b> got a 4 or 5. <b>${pc(a5)}</b> got a 5.</p></div></div>
   <h3>Units and how much each one counts</h3><table class="data units"><thead><tr><th scope="col">Unit</th><th scope="col">Name</th><th scope="col">Topics</th><th scope="col">Share of multiple choice</th></tr></thead><tbody>${counted(s).map((u) => `<tr><th scope="row">${u.n}</th><td data-l="Name">${link(u)}</td><td data-l="Topics">${u.topics.length}</td><td data-l="Share">${u.weight}</td></tr>`).join('')}</tbody></table>${s.units.some((u) => u.extra) ? '<p class="fine">Research methods are tested inside every unit: about 25% of multiple choice, and both free-response questions.</p>' : ''}</section>
@@ -251,6 +271,7 @@ const VIEWS = { home, learn, practice, mock: () => mocks.view(), plan: planPage,
 const OPEN = ['about', 'privacy', 'exams'];
 const MOVED = { guides: 'home', tutor: 'home', quiz: 'practice', frq: 'practice' }; // links from the old site
 const locked = () => account.on && !account.user;
+const needs = (v) => Boolean(VIEWS[v]) && !OPEN.includes(v) && v !== 'account'; // pages about one course
 function draw() {
   if (AUTH[ui.view]) {
     const keep = document.activeElement?.id;
@@ -259,18 +280,18 @@ function draw() {
     return;
   }
   if (!VIEWS[ui.view]) return;
-  const k = S.subject, app = $('#app');
-  app.dataset.s = k ?? ''; app.style.setProperty('--c', sub()?.color ?? '#17191c'); app.style.setProperty('--s', sub()?.soft ?? '#f3f4f3'); app.style.setProperty('--p', sub()?.pastel ?? '#dfe2e4');
+  const k = chosen() ? S.subject : null, now = SUBJECTS[k], gate = needs(ui.view) && !k, app = $('#app');
+  app.dataset.s = k ?? ''; app.style.setProperty('--c', now?.color ?? '#17191c'); app.style.setProperty('--s', now?.soft ?? '#f3f4f3'); app.style.setProperty('--p', now?.pastel ?? '#e3e6e8');
   const active = document.activeElement, keep = active?.id, at = active?.selectionStart, again = active?.dataset?.a && active.dataset.id ? `[data-a="${active.dataset.a}"][data-id="${active.dataset.id}"]${active.dataset.i ? `[data-i="${active.dataset.i}"]` : ''}` : '';
-  const old = $('#view .toy'), html = VIEWS[ui.view]();
+  const old = $('#view .toy'), html = gate ? choosePage() : VIEWS[ui.view]();
   $('#view').innerHTML = html;
-  const topic = ui.view === 'learn' && ui.at[1]?.includes('.') ? files[`lessons/${ui.at[0]}-${ui.at[1].split('.')[0]}`]?.data?.[ui.at[1]] : null;
+  const topic = !gate && ui.view === 'learn' && ui.at[1]?.includes('.') ? files[`lessons/${ui.at[0]}-${ui.at[1].split('.')[0]}`]?.data?.[ui.at[1]] : null;
   if (topic) mountNotes($('#view'), topic, files[`examples/${ui.at[0]}-${ui.at[1].split('.')[0]}`]?.data?.[ui.at[1]] ?? [], ui.drawn === location.hash && $('#view').dataset.ready === '1'); else leaveNotes();
   ui.drawn = location.hash; $('#view').dataset.ready = topic ? '1' : '';
   const toy = $('#view .toy'); if (toy) { if (old?.dataset.toy === toy.dataset.toy) toy.replaceWith(old); else mount(toy, sub().color); }
   if (keep && keep !== 'main') { const el = document.getElementById(keep); if (el && $('#view').contains(el)) { el.focus({ preventScroll: true }); try { el.setSelectionRange(at, at); } catch { /* not a text field */ } } } else if (again) $(`#view ${again}`)?.focus({ preventScroll: true });
   $('#nav').innerHTML = NAV.map(([v, t, i]) => `<a href="#${v}" ${v === ui.view || (v === 'home' && ['learn', 'plan'].includes(ui.view)) ? 'aria-current="page"' : ''}>${icon(i, 23)}${t}</a>`).join('');
-  $('.subj').innerHTML = k ? `${swatch(k)}<div><b>${sub().name}</b><span>Switch course</span></div>` : '<b>Choose a course</b>';
+  $('.subj').className = `subj ${k ? '' : 'none'}`; $('.subj').innerHTML = `${k ? emblem(k, 30) : '<i class="blank"></i>'}<div><b>${k ? now.name : 'Choose a course'}</b>${k ? '<span>Switch course</span>' : ''}</div>${icon('down', 18)}`;
   $('.acct').innerHTML = account.on ? (account.user ? `<a href="#account">${esc(account.user.email)}</a>` : '<a href="#login">Log in</a>') : '';
   const n = streak(); $('.stk').innerHTML = `<div><b>${n ? `${n} day streak` : 'No streak yet'}</b><span>${n ? (S.days.includes(dayKey()) ? 'Done for today' : 'Finish one topic to keep it') : 'Finish a topic to start one'}</span></div>`;
 }
@@ -287,12 +308,13 @@ function route() {
     if (v === 'learn' || v === 'practice') { // a link can open any course, unit or topic
       const k = at[0], s = Object.hasOwn(SUBJECTS, k ?? '') ? SUBJECTS[k] : null;
       if (k && !s) return swap('home');
-      if (s && k !== S.subject) { ui.review = null; clearPast(); setSubject(k); }
+      if (s && k !== S.subject) { ui.review = null; clearPast(); }
+      if (s && (k !== S.subject || !chosen())) enter(k);
       if (s && at[1] && !(v === 'practice' && at[1] === 'official') && !(v === 'learn' && at[1].includes('.') ? allTopics(s).some((t) => t.id === at[1]) : unitOf(at[1], s))) return swap(v === 'learn' ? 'home' : 'practice');
       if (v === 'learn' && !s) return swap('home');
     }
-    if (VIEWS[v] && !S.subject && !OPEN.includes(v) && v !== 'account') { history.replaceState(null, '', '#welcome'); show('landing'); return pick(hash); }
-    const page = v === 'practice' ? `practice/${at[1] === 'official' ? 'official' : at[2] ?? ''}` : hash, moved = ui.page !== page; ui.page = page; ui.view = v; ui.at = at; ui.wipe = false;
+    if (needs(v) && !chosen()) ui.pending = hash;
+    const page = !needs(v) || chosen() ? v === 'practice' ? `practice/${at[1] === 'official' ? 'official' : at[2] ?? ''}` : hash : 'choose', moved = ui.page !== page; ui.page = page; ui.view = v; ui.at = at; ui.wipe = false;
     if (moved) ui.form = {};
     show(AUTH[v] ? 'auth' : 'app'); draw();
     if (moved && !(v === 'exams' && ui.last === 'exams')) { top0(); $(AUTH[v] ? '#auth h1' : '#view h1')?.focus({ preventScroll: true }); }
@@ -304,12 +326,11 @@ function show(id) { for (const x of ['app', 'auth', 'landing']) $(`#${x}`).hidde
 // Accounts are on and nobody is logged in: remember what they wanted, then ask them to join.
 function join(want) { try { sessionStorage.setItem('apst.want', JSON.stringify(want)); } catch { /* they can ask again */ } go('signup'); }
 // The list of courses. AP Physics opens a second list, because it is four different exams.
-const choice = (k) => { const s = SUBJECTS[k]; return `<button data-a="subject" data-k="${k}">${swatch(k)}<span><b>${esc(s.name)}</b>${PHYSICS.includes(k) ? esc(s.blurb) : `Exam ${date(s.exam.date, { month: 'long', day: 'numeric' })}`}</span></button>`; };
+const choice = (k) => { const s = SUBJECTS[k]; return `<button data-a="subject" data-k="${k}" style="--p:${s.pastel};--c:${s.color}" ${chosen() && k === S.subject ? 'aria-current="true"' : ''}>${emblem(k, 44)}<span><b>${esc(s.name)}</b>${PHYSICS.includes(k) ? esc(s.blurb) : `Exam ${date(s.exam.date, { month: 'long', day: 'numeric' })}`}</span></button>`; };
 function choices(physics) {
   $('#picker-h').textContent = physics ? 'Which AP Physics?' : 'Choose a course';
   $('#picker>p').textContent = physics ? 'Pick the course on your class schedule. Ask your teacher if you’re not sure.' : 'You can switch any time.';
-  $('.picks').innerHTML = physics ? PHYSICS.map(choice).join('') : `${['bio', 'chem', 'env', 'psy'].map(choice).join('')}<button data-a="physics">${swatch('phy')}<span><b>AP Physics</b>Physics 1, Physics 2, C: Mechanics or C: E&amp;M</span></button>`;
-  $('#picker .btn').textContent = physics ? 'Back to all courses' : 'Close'; $('#picker .btn').dataset.a = physics ? 'courses' : 'close';
+  $('.picks').innerHTML = (physics ? PHYSICS : Object.keys(SUBJECTS)).map(choice).join('');
 }
 function pick(next = 'home', physics = false) { ui.pending = next; choices(physics); const d = $('#picker'); if (!d.open) d.showModal(); }
 let toastTimer;
@@ -323,7 +344,7 @@ const remove = (key, id, text) => { const i = S[key].findIndex((x) => x.id === i
 const val = (id) => Number(document.getElementById(id)?.value) || 0;
 const review = (list) => { ui.review = { queue: shuffle(list).map((c) => c.id), done: 0, flip: false }; go('cards'); };
 const clearPast = () => { ui.past = { year: 0, unit: '', show: 'all', type: '' }; ui.picked = ''; ui.unit = null; ui.ask = 'all'; };
-const fresh = () => { clearPast(); Object.assign(ui, { review: null, wipe: false, drafts: {}, picks: {}, shown: {}, opened: {}, sure: '', form: {}, search: '', next: '' }); };
+const fresh = () => { clearPast(); mark1(''); Object.assign(ui, { review: null, wipe: false, drafts: {}, picks: {}, shown: {}, opened: {}, sure: '', form: {}, search: '', next: '' }); };
 async function unitCards(n) {
   try { const m = await import(`../lessons/${S.subject}-${n}.js`), all = Object.values(parseLessons(m.default)).flatMap((t) => t.terms), added = addCards(S.subject, all.map((t) => ({ ...t, unit: n }))); draw(); toast(added ? `${plural(added, 'card')} added to your deck.` : 'You already have those cards.'); }
   catch (e) { console.error(e); toast('Those cards didn’t load. Try again.'); }
@@ -332,9 +353,9 @@ async function unitCards(n) {
 const mocks = mockExam({ ui, esc, plural, bar, out, sub, load, loading, draw, sound, topicLink, toast, date, unitName, top: top0 });
 const ACTIONS = {
   ...mocks.actions,
-  start: () => (locked() ? go('signup') : S.subject ? go('home') : pick('home')),
+  start: () => go(locked() ? 'signup' : 'home'),
   reload: () => location.reload(),
-  pick: () => pick('home'), physics: () => (ui.view ? choices(true) : pick('home', true)), courses: () => choices(false),
+  pick: () => pick('home'), physics: () => pick('home', true),
   close: () => $('#picker').close(),
   sound: () => { hush(!quiet.on); speaker(); },
   subject(b) {
@@ -342,8 +363,8 @@ const ACTIONS = {
     const k = b.dataset.k, to = b.dataset.to || '';
     if (locked()) { $('#picker').close(); return join({ k, to }); }
     if (k !== S.subject) { Object.assign(ui, { review: null, search: '' }); clearPast(); }
-    setSubject(k); $('#picker').close();
-    const next = to || (ui.pending && !/^(learn|exams|about|privacy)/.test(ui.pending) ? ui.pending : 'home'); ui.pending = '';
+    enter(k); $('#picker').close();
+    const next = to || (/^(practice|mock|cards|plan)$/.test(ui.pending) ? ui.pending : 'home'); ui.pending = '';
     go(next);
   },
   review: () => review(dueCards()), 'review-all': () => review(S.cards.filter((c) => c.subject === S.subject)),
@@ -439,23 +460,26 @@ $('.hear').innerHTML = `${mark(132)}<span>${icon('sound', 18)}Change the colors<
   const seen = new IntersectionObserver((all) => { if (all.some((x) => x.isIntersecting)) { seen.disconnect(); play(big); } }, { threshold: 0.7 });
   seen.observe(big);
 }
-openBook($('#sample'));
+openBook($('#sample'), Math.floor(Math.random() * 5));
 function speaker() { $$('[data-a="sound"]').forEach((b) => { b.innerHTML = icon(quiet.on ? 'mute' : 'sound', 24); b.setAttribute('aria-pressed', String(!quiet.on)); }); }
 speaker();
 $('#covers').innerHTML = ['bio', 'chem', 'env', 'psy', 'phy'].map((k) => { const s = SUBJECTS[k], how = k === 'phy' ? 'data-a="physics"' : `data-a="subject" data-k="${k}"`; return `<li style="--p:${s.pastel}"><h2><button ${how}>${k === 'phy' ? 'AP Physics' : s.name}</button></h2>${toyHTML(...TOY_OF(k))}<button class="try" ${how}>${k === 'phy' ? 'Choose from 4 courses' : `${counted(s).length} units, ${allTopics(s).length} topics`}${icon('ar', 18)}</button></li>`; }).join('');
 $$('#covers .toy').forEach((el) => mount(el, SUBJECTS[el.dataset.toy].color));
 $('#courses .put').innerHTML = examTable();
 { // The model beside the headline. Each shape belongs to a course.
-  const show = mountModel($('.model canvas'), 'bio'), box = $('.shapes');
+  const all = Object.keys(MODELS), first = all[Math.floor(Math.random() * all.length)], show = mountModel($('.model canvas'), first), box = $('.shapes');
   const choose = (k) => { box.parentElement.style.setProperty('--p', SUBJECTS[k].pastel); $$('button', box).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === k))); $('.model .hint').textContent = `${k === 'phy' ? 'AP Physics' : SUBJECTS[k].name}. Drag to turn it`; show(k); };
   box.innerHTML = Object.entries(MODELS).map(([k, [name]]) => `<button data-m="${k}">${swatch(k)}${name}</button>`).join('');
   box.addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (b) { choose(b.dataset.m); sound('tap', Object.keys(MODELS).indexOf(b.dataset.m) + 2); } });
-  choose('bio');
+  choose(first);
+  // The shapes take turns until the student touches one.
+  let turn = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : setInterval(() => { if (!document.hidden && !$('#landing').hidden && scrollY < innerHeight * 0.6) choose(all[(all.indexOf($('[aria-pressed=true]', box).dataset.m) + 1) % all.length]); }, 7000);
+  $('.model').addEventListener('pointerdown', () => { clearInterval(turn); turn = 0; });
 }
 
 // Called when someone logs in or out, or when newer work arrives from another device.
 function changed(why) {
-  if (why === 'synced') { if (!ui.review) draw(); return; }
+  if (why === 'synced') { if (on && SUBJECTS[on]) S.subject = on; if (!ui.review) draw(); return; }
   document.body.classList.toggle('in', Boolean(account.user));
   if (account.recovering) return go('newpassword');
   if (!ready) return;
