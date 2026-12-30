@@ -8,6 +8,7 @@ import { burst } from './play.js';
 import { openPaper } from './printout.js';
 import { icon, logo, mark } from './art.js';
 import { emblem, dial } from './emblem.js';
+import { aboutHTML, mountAbout } from './about.js';
 import { play, change, isPlaying, sound, quiet, hush } from './chime.js';
 import { toyHTML, mount, TOY_OF } from './toys.js';
 import { openBook } from './book.js';
@@ -248,7 +249,7 @@ const cardRows = () => {
 };
 
 /* ---------- About and privacy ---------- */
-const about = () => `<article class="prose"><h1 tabindex="-1">About APST</h1><p>APST is a free study guide for AP Biology, Chemistry, Environmental Science, Psychology and all four AP Physics courses.</p><p>Every topic in the College Board’s course outlines has its own page, with a clear explanation, a picture, key words and the mistakes students make most. Each unit has practice questions with answers you can open when you’re ready.</p><h2>How far to trust it</h2><p>The units, topics, exam dates and score data come straight from the College Board. The explanations and practice questions were written for APST with the help of AI, to match those topics. The College Board hasn’t reviewed them. If something doesn’t match your teacher or textbook, trust them first.</p><h2>Official practice</h2><p>Before the exam, also use the College Board’s own material: <a href="https://bluebook.collegeboard.org/students/practice" target="_blank" rel="noopener">practice in Bluebook</a>, and past free-response questions with scoring guidelines, linked on every practice page.</p><h2>Trademarks</h2><p>AP® and Advanced Placement® are trademarks registered by the College Board, which is not affiliated with, and does not endorse, this site.</p>${S.subject ? '<div><a class="btn" href="#home">Back to studying</a></div>' : '<div><button class="btn" data-a="start">Start studying</button></div>'}</article>`;
+const about = () => aboutHTML(chosen());
 const privacy = () => `<article class="prose"><h1 tabindex="-1">Privacy and data</h1><p>APST has no ads and no tracking. It’s for students aged 13 and up.</p>${account.on ? '<h2>Your account</h2><p>We keep your email address and, if you use Google or Apple to log in, the name and picture they share. If you choose a password, it’s stored in a scrambled form that we can’t read. Accounts run on Supabase, a database service.</p><h2>Your study data</h2><p>The topics you check off, your scores, mock exams, cards, notes and streak are saved to your account and in this browser. No other student can see them. The people who run APST can reach the database when they need to fix a problem.</p>' : '<h2>What stays on this device</h2><p>The topics you check off, your scores, mock exams, cards, notes and streak are saved in this browser. They don’t sync, and clearing your browser data removes them.</p>'}<p>What you type under a practice question stays on the page. It isn’t saved or sent anywhere.</p><h2>Delete your data</h2><p>This removes your study data${account.on ? ' from your account and this browser' : ' from this browser'}. It can’t be undone.${account.user ? ' To remove the account too, go to <a href="#account">your account</a>.' : ''}</p>${locked() ? '<p><a href="#login">Log in</a> to delete your data.</p>' : `<div><button class="btn line danger" data-a="wipe">${ui.wipe ? 'Tap again to delete everything' : 'Delete my study data'}</button></div>`}</article>`;
 
 /* ---------- Accounts ---------- */
@@ -272,6 +273,7 @@ const OPEN = ['about', 'privacy', 'exams'];
 const MOVED = { guides: 'home', tutor: 'home', quiz: 'practice', frq: 'practice' }; // links from the old site
 const locked = () => account.on && !account.user;
 const needs = (v) => Boolean(VIEWS[v]) && !OPEN.includes(v) && v !== 'account'; // pages about one course
+let leaveAbout = null;
 function draw() {
   if (AUTH[ui.view]) {
     const keep = document.activeElement?.id;
@@ -283,8 +285,10 @@ function draw() {
   const k = chosen() ? S.subject : null, now = SUBJECTS[k], gate = needs(ui.view) && !k, app = $('#app');
   app.dataset.s = k ?? ''; app.style.setProperty('--c', now?.color ?? '#17191c'); app.style.setProperty('--s', now?.soft ?? '#f3f4f3'); app.style.setProperty('--p', now?.pastel ?? '#e3e6e8');
   const active = document.activeElement, keep = active?.id, at = active?.selectionStart, again = active?.dataset?.a && active.dataset.id ? `[data-a="${active.dataset.a}"][data-id="${active.dataset.id}"]${active.dataset.i ? `[data-i="${active.dataset.i}"]` : ''}` : '';
+  // The About page is its own full-width story. It stays as it is until the student leaves.
+  const story = ui.view === 'about'; app.classList.toggle('bare', story); if (story && leaveAbout) return; leaveAbout?.(); leaveAbout = null;
   const old = $('#view .toy'), html = gate ? choosePage() : VIEWS[ui.view]();
-  $('#view').innerHTML = html;
+  $('#view').innerHTML = html; if (story) { leaveAbout = mountAbout($('.story')); speaker(); }
   const topic = !gate && ui.view === 'learn' && ui.at[1]?.includes('.') ? files[`lessons/${ui.at[0]}-${ui.at[1].split('.')[0]}`]?.data?.[ui.at[1]] : null;
   if (topic) mountNotes($('#view'), topic, files[`examples/${ui.at[0]}-${ui.at[1].split('.')[0]}`]?.data?.[ui.at[1]] ?? [], ui.drawn === location.hash && $('#view').dataset.ready === '1'); else leaveNotes();
   ui.drawn = location.hash; $('#view').dataset.ready = topic ? '1' : '';
@@ -322,7 +326,7 @@ function route() {
   } else { ui.view = ui.page = ui.last = ''; show('landing'); const el = hash && hash !== 'welcome' && document.getElementById(hash); if (el) el.scrollIntoView(); else top0(); }
 }
 function swap(v) { history.replaceState(null, '', `#${v}`); route(); }
-function show(id) { for (const x of ['app', 'auth', 'landing']) $(`#${x}`).hidden = x !== id; $(id === 'auth' ? '#view' : '#auth-form').replaceChildren(); } // forms on both share ids
+function show(id) { if (id !== 'app' && leaveAbout) { leaveAbout(); leaveAbout = null; $('#view').replaceChildren(); } for (const x of ['app', 'auth', 'landing']) $(`#${x}`).hidden = x !== id; $(id === 'auth' ? '#view' : '#auth-form').replaceChildren(); } // forms on both share ids
 // Accounts are on and nobody is logged in: remember what they wanted, then ask them to join.
 function join(want) { try { sessionStorage.setItem('apst.want', JSON.stringify(want)); } catch { /* they can ask again */ } go('signup'); }
 // The list of courses. AP Physics opens a second list, because it is four different exams.
