@@ -85,6 +85,7 @@ a 1 | Describe how the graph for Br₂ would differ, and explain.
 = The lowest point would be farther to the right and less deep. Bromine atoms are larger, so their nuclei are farther from the shared electrons.
 
 f 2.3, 2.1 | Comparing ionic compounds
+The table gives data for three ionic solids.
 @table Compound | Distance between ions (pm) | Lattice energy (kJ/mol)
 NaF | 231 | 923
 NaCl | 283 | 786
@@ -116,8 +117,8 @@ a 2 | Pure gold conducts electricity and can be hammered into thin sheets. Expla
 * Atoms can slide while the electrons still hold them together
 = Metal atoms share a sea of electrons that aren’t tied to one atom. The electrons can move and carry charge. When layers slide, the electrons still hold the atoms, so the metal bends and doesn’t break.
 
-f 2.5, 2.6, 2.7 | Drawing sulfur dioxide and ozone
-Consider SO₂ and CO₂.
+f 2.5, 2.6, 2.7 | Drawing sulfur dioxide and carbon dioxide
+Both SO₂ and CO₂ have two oxygen atoms bonded to a central atom.
 a 1 | Describe the Lewis diagram of CO₂.
 * C in the center with two double bonds; two lone pairs on each O
 = Carbon is in the center with a double bond to each oxygen. Each oxygen has two lone pairs, for 16 valence electrons in total.

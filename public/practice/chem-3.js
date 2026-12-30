@@ -74,6 +74,7 @@ a 2 | The flask is cooled to a temperature just above the point where the gas co
 = The pressure is lower than predicted. At low temperature the particles move slowly, so attractions between them have a larger effect. They are pulled back from the walls and hit them less often and with less force.
 
 f 3.1 | Three liquids with the same mass
+The three substances in the table have almost the same molar mass.
 @table Substance | Molar mass (g/mol) | Boiling point (°C)
 Butane, CH₃CH₂CH₂CH₃ | 58 | −1
 Acetone, CH₃COCH₃ | 58 | 56
@@ -93,6 +94,7 @@ a 1 | Acetone has an oxygen atom. Explain why its molecules can’t hydrogen bon
 = All of its hydrogen atoms are bonded to carbon. A hydrogen bond needs an H that’s bonded to N, O or F.
 
 f 3.2, 3.3 | Identifying four solids
+A student tested four unknown solids.
 @table Solid | Melting point (°C) | Conducts as a solid | Conducts when melted
 A | 1,610 | No | No
 B | 801 | No | Yes
@@ -130,8 +132,8 @@ a 1 | The N₂ is replaced with 0.0200 mol of He at 298 K. Compare the average s
 f 3.6, 3.4 | When gases stop acting ideal
 One mole of each gas is placed in a 1.00 L container at 273 K. The ideal gas law gives 22.4 atm.
 @table Gas | Measured pressure (atm)
-Ne | 22.8
-CO₂ | 19.7
+Ne | 22.6
+CO₂ | 19.8
 
 a 1 | Explain why the pressure of CO₂ is lower than the ideal value.
 * Attractions between molecules make collisions with the walls weaker

@@ -195,6 +195,7 @@ a 1 | The first ionization energy of aluminum (578) is lower than that of magnes
 = Aluminum loses a 3p electron. It’s farther out on average and shielded by the 3s electrons, so it’s easier to remove.
 
 f 1.7 | Trends across and down the periodic table
+The table gives two properties of four elements.
 @table Element | Atomic radius (pm) | Electronegativity
 Na | 186 | 0.9
 Cl | 99 | 3.2
