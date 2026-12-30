@@ -108,7 +108,7 @@ a 1 | Derive the potential at the center.
 a 1 | State the field at the center, and explain how V can be positive there.
 * E is zero; V adds as a scalar
 = The field is zero by symmetry. The potential is a scalar, and four positive values add up.
-a 1 | One of the charges is let go. Derive its kinetic energy when it’s very far away.
+a 1 | One of the charges is let go while the others are held in place. Derive its kinetic energy when it’s very far away.
 ~ 2+1/sqrt(2) = 2.707
 * (kq²/s)(2 + 1/√2)
 = It loses all of its potential energy with the other three: (kq²/s)(2 + 1/√2).
